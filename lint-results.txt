@@ -1,0 +1,178 @@
+$ eslint src
+
+/workspaces/sdram-memory-controller/src/components/circuit/blocks/memory-block.tsx
+   76:16  error  Invalid type "number" of template literal expression                                     @typescript-eslint/restrict-template-expressions
+   76:26  error  Invalid type "number" of template literal expression                                     @typescript-eslint/restrict-template-expressions
+  123:10  error  Update this function so that its implementation is not identical to the one on line 101  sonarjs/no-identical-functions
+  155:17  error  Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed      sonarjs/cognitive-complexity
+  322:27  error  Invalid type "number" of template literal expression                                     @typescript-eslint/restrict-template-expressions
+  322:37  error  Invalid type "number" of template literal expression                                     @typescript-eslint/restrict-template-expressions
+
+/workspaces/sdram-memory-controller/src/components/circuit/component-tooltip.tsx
+   10:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   89:7   error    Unnecessary conditional, value is always falsy                                                                                  @typescript-eslint/no-unnecessary-condition
+  137:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/circuit/debugger-view.tsx
+   39:17  error  Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed  sonarjs/cognitive-complexity
+   70:54  error  Extract this nested ternary operation into an independent statement                  sonarjs/no-nested-conditional
+  160:38  error  Invalid type "number" of template literal expression                                 @typescript-eslint/restrict-template-expressions
+  196:27  error  Extract this nested ternary operation into an independent statement                  sonarjs/no-nested-conditional
+  238:25  error  Extract this nested ternary operation into an independent statement                  sonarjs/no-nested-conditional
+
+/workspaces/sdram-memory-controller/src/components/panels/bottom-panel.tsx
+  159:52  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  159:57  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  165:62  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  165:67  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  165:81  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  165:86  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  166:39  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+  166:44  error  Invalid type "number" of template literal expression  @typescript-eslint/restrict-template-expressions
+
+/workspaces/sdram-memory-controller/src/components/panels/left-panel.tsx
+   26:18  error  Mark the props of the component as read-only                          sonarjs/prefer-read-only-props
+  101:29  error  Make sure that using this pseudorandom number generator is safe here  sonarjs/pseudo-random
+  106:9   error  Make sure that using this pseudorandom number generator is safe here  sonarjs/pseudo-random
+  109:44  error  Make sure that using this pseudorandom number generator is safe here  sonarjs/pseudo-random
+  265:42  error  Make sure that using this pseudorandom number generator is safe here  sonarjs/pseudo-random
+  351:30  error  Extract this nested ternary operation into an independent statement   sonarjs/no-nested-conditional
+  407:31  error  Invalid type "number" of template literal expression                  @typescript-eslint/restrict-template-expressions
+  453:44  error  Extract this nested ternary operation into an independent statement   sonarjs/no-nested-conditional
+
+/workspaces/sdram-memory-controller/src/components/ui/badge.tsx
+  36:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/button-group.tsx
+  75:62  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/button.tsx
+  52:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/carousel.tsx
+  101:10  error  Unnecessary optional chain on a non-nullish value  @typescript-eslint/no-unnecessary-condition
+  111:22  error  Unnecessary conditional, value is always truthy    @typescript-eslint/no-unnecessary-condition
+
+/workspaces/sdram-memory-controller/src/components/ui/context-menu.tsx
+   9:22  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  21:28  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  25:25  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/dialog.tsx
+   9:17  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  17:23  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/drawer.tsx
+  16:23  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/dropdown-menu.tsx
+    9:23  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+   13:29  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  159:26  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/field.tsx
+  177:30  error  Refactor this function to always return the same type  sonarjs/function-return-type
+
+/workspaces/sdram-memory-controller/src/components/ui/form.tsx
+   50:7   error    Unnecessary conditional, value is always falsy                                                                                  @typescript-eslint/no-unnecessary-condition
+  125:24  error    Passing a string to String() does not change the type or value of the string                                                    @typescript-eslint/no-unnecessary-type-conversion
+  125:36  error    Unnecessary optional chain on a non-nullish value                                                                               @typescript-eslint/no-unnecessary-condition
+  138:10  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/hover-card.tsx
+  8:20  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/input-otp.tsx
+  38:44  error  Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined  @typescript-eslint/no-unnecessary-condition
+  38:59  error  Unnecessary optional chain on a non-nullish value                                                   @typescript-eslint/no-unnecessary-condition
+
+/workspaces/sdram-memory-controller/src/components/ui/menubar.tsx
+   27:24  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  178:21  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/navigation-menu.tsx
+  141:3  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/popover.tsx
+  8:18  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/sheet.tsx
+   9:16  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  21:22  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/sidebar.tsx
+   75:51  error    Invalid type "boolean" of template literal expression                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/restrict-template-expressions
+   75:81  error    Invalid type "number" of template literal expression                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/restrict-template-expressions
+   82:5   error    Expected an assignment or function call and instead saw an expression                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-expressions
+  570:15  error    Invalid type "number" of template literal expression                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/restrict-template-expressions
+  570:26  error    Error: Cannot call impure function during render
+
+`Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/workspaces/sdram-memory-controller/src/components/ui/sidebar.tsx:570:26
+  568 |   // Random width between 50 to 90%.
+  569 |   const width = React.useMemo(() => {
+> 570 |     return `${Math.floor(Math.random() * 40) + 50}%`;
+      |                          ^^^^^^^^^^^^^ Cannot call impure function
+  571 |   }, []);
+  572 |
+  573 |   return (  react-hooks/purity
+  570:26  error    Make sure that using this pseudorandom number generator is safe here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         sonarjs/pseudo-random
+  676:3   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/slider.tsx
+  17:43  error  Extract this nested ternary operation into an independent statement  sonarjs/no-nested-conditional
+
+/workspaces/sdram-memory-controller/src/components/ui/spinner.tsx
+  5:18  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/table.tsx
+  10:7  error  Add a valid header row or column to this "<table>"  sonarjs/table-header
+
+/workspaces/sdram-memory-controller/src/components/ui/toast.tsx
+  13:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  13:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+  43:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  43:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+  51:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  51:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+  66:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  66:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+  84:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  84:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+  92:9  error  'ElementRef' is deprecated                                                                                                              sonarjs/deprecation
+  92:9  error  `ElementRef` is deprecated. Use `ComponentRef<T>` instead
+
+Retrieves the type of the 'ref' prop for a given component type or tag name  @typescript-eslint/no-deprecated
+
+/workspaces/sdram-memory-controller/src/components/ui/toggle.tsx
+  41:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspaces/sdram-memory-controller/src/components/ui/tooltip.tsx
+   8:26  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+  12:18  error  Mark the props of the component as read-only  sonarjs/prefer-read-only-props
+
+/workspaces/sdram-memory-controller/src/components/ui/use-toast.ts
+  18:7  error  'actionTypes' is assigned a value but only used as a type. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/workspaces/sdram-memory-controller/src/hooks/use-toast.ts
+  18:7  error  'actionTypes' is assigned a value but only used as a type. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/workspaces/sdram-memory-controller/src/store/simulation-store.ts
+   30:27  error  Make sure that using this pseudorandom number generator is safe here                 sonarjs/pseudo-random
+   31:18  error  Make sure that using this pseudorandom number generator is safe here                 sonarjs/pseudo-random
+  212:21  error  Refactor this function to reduce its Cognitive Complexity from 71 to the 15 allowed  sonarjs/cognitive-complexity
+
+✖ 88 problems (79 errors, 9 warnings)
+
+error: script "lint" exited with code 1

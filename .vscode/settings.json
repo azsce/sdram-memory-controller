@@ -1,2 +1,6 @@
 {
+  "typescript.tsdk": "node_modules/typescript/lib",
+  // Show prompt when workspace TS is detected
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.autoClosingTags": false
 }
