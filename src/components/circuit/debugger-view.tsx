@@ -58,6 +58,12 @@ export function DebuggerView() {
   const activeBank = currentAddress?.bank ?? 0;
   const senseAmpState = banks[activeBank]?.activeRow;
 
+  const getOperationType = () => {
+    if (isHiddenRefresh) return "Hidden Refresh";
+    if (isReadOperation) return "Read";
+    return "Write";
+  };
+
   return (
     <div className="w-full h-full p-3 overflow-auto">
       <div className="space-y-3">
@@ -66,9 +72,7 @@ export function DebuggerView() {
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm font-semibold text-foreground">Lifecycle Debugger</span>
-            <span className="text-[10px] text-muted-foreground">
-              ({isHiddenRefresh ? "Hidden Refresh" : isReadOperation ? "Read" : "Write"})
-            </span>
+            <span className="text-[10px] text-muted-foreground">({getOperationType()})</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded">T:{tick}</span>
@@ -131,7 +135,7 @@ export function DebuggerView() {
               ADDR:0x{currentAddress.fullAddress.toString(16).padStart(8, "0").toUpperCase()}
             </span>
             <span className="text-muted-foreground">
-              B{currentAddress.bank.toString()}/R{currentAddress.row.toString()}/C{currentAddress.column.toString()}
+              B{String(currentAddress.bank)}/R{String(currentAddress.row)}/C{String(currentAddress.column)}
             </span>
             <span className="text-muted-foreground">|</span>
             <span className="text-green-400">IN:0x{dataInputRegister.toString(16).padStart(2, "0").toUpperCase()}</span>
@@ -181,6 +185,16 @@ export function DebuggerView() {
                 const isCompleted = index < currentStep;
                 const isCurrent = index === currentStep;
 
+                const getStepIcon = () => {
+                  if (isCompleted) {
+                    return <CheckCircle2 className="w-3 h-3 text-purple-400" />;
+                  }
+                  if (isCurrent) {
+                    return <div className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />;
+                  }
+                  return <Circle className="w-3 h-3 text-muted-foreground" />;
+                };
+
                 return (
                   <div
                     key={item.step}
@@ -190,15 +204,7 @@ export function DebuggerView() {
                       isCompleted && "opacity-50"
                     )}
                   >
-                    <span className="w-3 flex-shrink-0">
-                      {isCompleted ? (
-                        <CheckCircle2 className="w-3 h-3 text-purple-400" />
-                      ) : isCurrent ? (
-                        <div className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
-                      ) : (
-                        <Circle className="w-3 h-3 text-muted-foreground" />
-                      )}
-                    </span>
+                    <span className="w-3 flex-shrink-0">{getStepIcon()}</span>
                     <span className={cn("w-4 font-mono", isCurrent ? "text-purple-400" : "text-muted-foreground")}>
                       {index + 1}
                     </span>
@@ -222,6 +228,16 @@ export function DebuggerView() {
               const isCurrent = currentLifecycleStep === item.step;
               const isPending = !isCompleted && !isCurrent;
 
+              const getLifecycleIcon = () => {
+                if (isCompleted) {
+                  return <CheckCircle2 className="w-3 h-3 text-green-500" />;
+                }
+                if (isCurrent) {
+                  return <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />;
+                }
+                return <Circle className="w-3 h-3 text-muted-foreground" />;
+              };
+
               return (
                 <div
                   key={item.step}
@@ -232,15 +248,7 @@ export function DebuggerView() {
                     isPending && "opacity-30"
                   )}
                 >
-                  <span className="w-3 flex-shrink-0">
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-3 h-3 text-green-500" />
-                    ) : isCurrent ? (
-                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                    ) : (
-                      <Circle className="w-3 h-3 text-muted-foreground" />
-                    )}
-                  </span>
+                  <span className="w-3 flex-shrink-0">{getLifecycleIcon()}</span>
                   <span className={cn("w-4 font-mono", isCurrent ? "text-primary" : "text-muted-foreground")}>
                     {index + 1}
                   </span>

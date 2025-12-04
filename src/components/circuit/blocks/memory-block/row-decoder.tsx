@@ -53,7 +53,7 @@ const RowDecoderComponent = ({
         y={ROW_DECODER_HEIGHT / 2}
         textAnchor="middle"
         className="fill-foreground text-[9px] font-medium"
-        transform={`rotate(-90, ${ROW_DECODER_WIDTH / 2}, ${ROW_DECODER_HEIGHT / 2})`}
+        transform={`rotate(-90, ${String(ROW_DECODER_WIDTH / 2)}, ${String(ROW_DECODER_HEIGHT / 2)})`}
       >
         Row Decoder (12→4096)
       </text>

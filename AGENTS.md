@@ -53,7 +53,7 @@
    - Address any remaining quality concerns
    - For detailed analysis of a specific file, use the shell script: `cs check --verbose <file>`
 
-5. **SonarCloud Scan (FIFTH)** - After CodeScene analysis passes, run `~/.bun/bin/bun sonar-scan` to perform final static analysis
+5. **SonarQube Scan (FIFTH)** - After CodeScene analysis passes, run `~/.bun/bin/bun sonar-scan` to perform final static analysis
    - Check for security vulnerabilities
    - Verify code coverage and quality gates
    - Address any critical or blocker issues
@@ -61,7 +61,7 @@
 **Workflow:**
 
 ```
-Code Changes → CodeScene Diagnostics → TypeScript Check → Linting → CodeScene Analysis → SonarCloud Scan → Task Complete
+Code Changes → CodeScene Diagnostics → TypeScript Check → Linting → CodeScene Analysis → SonarQube Scan → Task Complete
      ↓              ↓ (if warnings)         ↓ (if errors)    ↓ (if errors)    ↓ (if issues)        ↓ (if issues)
   Refactor ←────────┘                       │                │                │                     │
   Fix Types ←───────────────────────────────┘                │                │                     │
@@ -95,24 +95,3 @@ Code Changes → CodeScene Diagnostics → TypeScript Check → Linting → Code
 - Logger only logs in development mode (`process.env.NODE_ENV === "development";`)
 - Available methods: `log`, `info`, `warn`, `error`, `debug`, `trace`, `table`, `group`, `groupCollapsed`, `groupEnd`, `time`, `timeEnd`, `timeLog`
 - Usage: `logger.log("message", data)`, `logger.error("error:", error)`, `logger.table(arrayData)`
-
-## Translation System
-
-### Creating New Translation Component (6 steps):
-
-1. Create type in `client/locale/components/MyFeature.ts` with `[key: string]: string;` as first property
-2. Export from `client/locale/components/index.ts`: `export * from "./MyFeature";`
-3. Create AR translation in `client/locale/ar/myFeature.ts`: `export const myFeature: MyFeatureTranslations = {...}`
-4. Create EN translation in `client/locale/en/enMyFeature.ts`: `export const enMyFeature: MyFeatureTranslations = {...}`
-5. Export from `client/locale/ar/index.ts` and `client/locale/en/index.ts`
-6. Register in `client/locale/translations.ts`: Add to `Translations` type, `ar` object (use `AR.myFeature`), and `en` object (use `EN.enMyFeature`)
-
-### Using Translations:
-
-- Import: `import { useAppTranslation } from "@/client/locale";`
-- Use hook: `const {myFeatureTranslations: strings} = useAppTranslation();`
-- Access: `{strings.title}`, `{strings.submitButton}` - NO fallbacks like `{strings.title || "Fallback"}`
-- NEVER use hardcoded strings for user-facing text
-- NEVER use fallback strings (e.g., `|| "Default"`, `?? "Fallback"`)
-- Can use multiple namespaces: `const {errorTranslations: errorStrings} = useAppTranslation();`
-- Naming: AR files are camelCase (e.g., `myFeature.ts`), EN files have `en` prefix (e.g., `enMyFeature.ts`)

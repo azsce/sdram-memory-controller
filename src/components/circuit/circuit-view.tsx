@@ -6,7 +6,8 @@ import { CPUBlock } from "@/src/components/circuit/blocks/cpu-block";
 import { ControllerBlock } from "@/src/components/circuit/blocks/controller-block";
 import { MemoryBlock } from "@/src/components/circuit/blocks/memory-block";
 import { AnimatedWire } from "@/src/components/circuit/primitives/animated-wire";
-import { ComponentTooltip, useComponentTooltip } from "@/src/components/circuit/component-tooltip";
+import { ComponentTooltip } from "@/src/components/circuit/component-tooltip";
+import { useComponentTooltip } from "./use-component-tooltip";
 
 export function CircuitView() {
   const { fsmState, controlSignals, activeComponents, activeWires, currentAddress, dataOutputRegister, cpuState } =

@@ -366,7 +366,6 @@ if [ $error_count -gt 0 ] || [ $warning_count -gt 0 ]; then
     echo ""
     echo -e "${YELLOW}💡 For detailed analysis of a specific file, use the shell script:${NC}"
     echo -e "${YELLOW}   cs check --verbose <file>${NC}"
-    echo -e "${YELLOW}💡 Run './health/codescene/codescene.sh --full' to force full check${NC}"
     exit 1
 fi
 

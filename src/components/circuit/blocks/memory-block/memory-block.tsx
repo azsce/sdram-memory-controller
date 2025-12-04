@@ -34,7 +34,7 @@ export function MemoryBlock({
   onComponentLeave,
   onComponentClick,
   isCtrlPressed,
-}: MemoryBlockProps) {
+}: Readonly<MemoryBlockProps>) {
   const {
     memoryMatrix,
     currentAddress,

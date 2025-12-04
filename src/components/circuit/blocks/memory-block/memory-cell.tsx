@@ -16,7 +16,7 @@ export function MemoryCell({
   isHiddenRefreshing,
   currentRefreshRow,
   showCircuitView,
-}: CellRenderProps) {
+}: Readonly<CellRenderProps>) {
   const isActiveCell = useMemo(
     () => activeRow % DISPLAY_SIZE === rowIdx && activeCol % DISPLAY_SIZE === colIdx,
     [activeRow, activeCol, rowIdx, colIdx]

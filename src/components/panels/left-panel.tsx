@@ -23,7 +23,7 @@ const DATA_PATTERNS = [
   { label: "0x55", value: 0x55 },
 ];
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
     <div className="border border-border rounded bg-card/50">
       <div className="px-2 py-1 border-b border-border bg-muted/30">
@@ -98,15 +98,17 @@ export function LeftPanel() {
   );
 
   const handleRandomAccess = useCallback(() => {
-    const addr = Math.floor(Math.random() * 0xffffffff);
+    const addr = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]);
     const decomposed = decomposeAddress(addr);
     setSelectedBank(decomposed.bank);
     setSelectedRow(decomposed.row);
     setSelectedColumn(decomposed.column);
-    if (Math.random() > 0.5) {
+    const shouldRead = crypto.getRandomValues(new Uint8Array(1))[0] > 127;
+    if (shouldRead) {
       initiateRead(decomposed);
     } else {
-      initiateWrite(decomposed, Math.floor(Math.random() * 256));
+      const randomData = crypto.getRandomValues(new Uint8Array(1))[0];
+      initiateWrite(decomposed, randomData);
     }
   }, [decomposeAddress, initiateRead, initiateWrite]);
 
@@ -262,7 +264,7 @@ export function LeftPanel() {
             size="sm"
             className="h-5 text-[9px] px-0 bg-transparent"
             onClick={() => {
-              setSelectedData(Math.floor(Math.random() * 256));
+              setSelectedData(crypto.getRandomValues(new Uint8Array(1))[0]);
             }}
           >
             Rnd
@@ -350,7 +352,11 @@ export function LeftPanel() {
               isRefreshing ? "bg-purple-500/20 text-purple-400" : "bg-muted text-muted-foreground"
             )}
           >
-            {isRefreshing ? (fsmState === "HIDDEN_REFRESH" ? "HIDDEN" : "AUTO") : "IDLE"}
+            {(() => {
+              if (!isRefreshing) return "IDLE";
+              if (fsmState === "HIDDEN_REFRESH") return "HIDDEN";
+              return "AUTO";
+            })()}
           </span>
         </div>
 
@@ -406,7 +412,7 @@ export function LeftPanel() {
                 <div
                   className="h-full bg-purple-500 transition-all duration-150"
                   style={{
-                    width: `${((totalRowsToRefresh - hiddenRefresh.cyclesRemaining) / totalRowsToRefresh) * 100}%`,
+                    width: `${String(((totalRowsToRefresh - hiddenRefresh.cyclesRemaining) / totalRowsToRefresh) * 100)}%`,
                   }}
                 />
               </div>
@@ -449,19 +455,22 @@ export function LeftPanel() {
       {/* FSM Control - Compact */}
       <Section title="FSM Control">
         <div className="flex gap-0.5">
-          {(["auto", "manual", "step"] as const).map(mode => (
-            <Button
-              key={mode}
-              variant={transitionMode === (mode === "step" ? "step-by-step" : mode) ? "default" : "outline"}
-              size="sm"
-              className="flex-1 h-5 text-[9px] capitalize px-0"
-              onClick={() => {
-                setTransitionMode(mode === "step" ? "step-by-step" : mode);
-              }}
-            >
-              {mode}
-            </Button>
-          ))}
+          {(["auto", "manual", "step"] as const).map(mode => {
+            const actualMode = mode === "step" ? "step-by-step" : mode;
+            return (
+              <Button
+                key={mode}
+                variant={transitionMode === actualMode ? "default" : "outline"}
+                size="sm"
+                className="flex-1 h-5 text-[9px] capitalize px-0"
+                onClick={() => {
+                  setTransitionMode(actualMode);
+                }}
+              >
+                {mode}
+              </Button>
+            );
+          })}
         </div>
         {transitionMode !== "auto" && (
           <div className="grid grid-cols-3 gap-0.5">

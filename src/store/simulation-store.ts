@@ -24,11 +24,12 @@ const createInitialMemoryMatrix = () => {
   for (let r = 0; r < 32; r++) {
     matrix[r] = [];
     for (let c = 0; c < 32; c++) {
+      const randomValues = crypto.getRandomValues(new Uint8Array(2));
       matrix[r][c] = {
         row: r,
         column: c,
-        value: Math.floor(Math.random() * 256),
-        charged: Math.random() > 0.5,
+        value: randomValues[0],
+        charged: randomValues[1] > 127,
       };
     }
   }

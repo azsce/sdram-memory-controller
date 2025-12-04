@@ -157,14 +157,15 @@ export function BottomPanel() {
                           const yPos = isHigh ? y + 3 : y + signalHeight - 3;
                           const x = i * sampleWidth;
 
-                          if (i === 0) return `M ${x} ${yPos}`;
+                          if (i === 0) return `M ${String(x)} ${String(yPos)}`;
 
                           const prevValue = visibleSamples[i - 1][signal as keyof (typeof visibleSamples)[0]];
                           const prevIsHigh = prevValue === 1 || prevValue === "Z";
                           const prevYPos = prevIsHigh ? y + 3 : y + signalHeight - 3;
 
-                          if (prevYPos !== yPos) return `L ${x} ${prevYPos} L ${x} ${yPos}`;
-                          return `L ${x} ${yPos}`;
+                          if (prevYPos !== yPos)
+                            return `L ${String(x)} ${String(prevYPos)} L ${String(x)} ${String(yPos)}`;
+                          return `L ${String(x)} ${String(yPos)}`;
                         })
                         .join(" ")}
                       fill="none"
