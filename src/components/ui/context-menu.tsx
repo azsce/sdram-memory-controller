@@ -18,11 +18,11 @@ function ContextMenuGroup({ ...props }: Readonly<React.ComponentProps<typeof Con
   return <ContextMenuPrimitive.Group data-slot="context-menu-group" {...props} />;
 }
 
-function ContextMenuPortal({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Portal>) {
+function ContextMenuPortal({ ...props }: Readonly<React.ComponentProps<typeof ContextMenuPrimitive.Portal>>) {
   return <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />;
 }
 
-function ContextMenuSub({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Sub>) {
+function ContextMenuSub({ ...props }: Readonly<React.ComponentProps<typeof ContextMenuPrimitive.Sub>>) {
   return <ContextMenuPrimitive.Sub data-slot="context-menu-sub" {...props} />;
 }
 

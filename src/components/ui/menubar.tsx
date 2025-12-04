@@ -24,7 +24,7 @@ function MenubarGroup({ ...props }: Readonly<React.ComponentProps<typeof Menubar
   return <MenubarPrimitive.Group data-slot="menubar-group" {...props} />;
 }
 
-function MenubarPortal({ ...props }: React.ComponentProps<typeof MenubarPrimitive.Portal>) {
+function MenubarPortal({ ...props }: Readonly<React.ComponentProps<typeof MenubarPrimitive.Portal>>) {
   return <MenubarPrimitive.Portal data-slot="menubar-portal" {...props} />;
 }
 

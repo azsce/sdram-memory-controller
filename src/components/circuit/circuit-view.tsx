@@ -18,6 +18,15 @@ export function CircuitView() {
   const { tooltip, handleMouseEnter, handleMouseLeave, handleClick, closeTooltip, isCtrlPressed } =
     useComponentTooltip();
 
+  // Type-safe wrapper functions for SVG elements
+  const createMouseEnterHandler = (componentId: string) => (e: React.MouseEvent<SVGGElement>) => {
+    handleMouseEnter(componentId, e);
+  };
+
+  const createClickHandler = (componentId: string) => (e: React.MouseEvent<SVGGElement>) => {
+    handleClick(componentId, e);
+  };
+
   const isAddressBusActive = activeWires.includes("ADDRESS_BUS");
   const isDataBusActive = activeWires.includes("DATA_BUS");
   const isControlBusActive = controlSignals.CS_N === 0;
@@ -77,15 +86,9 @@ export function CircuitView() {
         </text>
 
         <g
-          onMouseEnter={e => {
-            handleMouseEnter("CPU", e);
-          }}
-          onMouseLeave={() => {
-            handleMouseLeave();
-          }}
-          onClick={e => {
-            handleClick("CPU", e);
-          }}
+          onMouseEnter={createMouseEnterHandler("CPU")}
+          onMouseLeave={handleMouseLeave}
+          onClick={createClickHandler("CPU")}
           className={isCtrlPressed ? "cursor-help" : "cursor-pointer"}
         >
           <CPUBlock
@@ -127,15 +130,9 @@ export function CircuitView() {
         />
 
         <g
-          onMouseEnter={e => {
-            handleMouseEnter("CONTROLLER", e);
-          }}
-          onMouseLeave={() => {
-            handleMouseLeave();
-          }}
-          onClick={e => {
-            handleClick("CONTROLLER", e);
-          }}
+          onMouseEnter={createMouseEnterHandler("CONTROLLER")}
+          onMouseLeave={handleMouseLeave}
+          onClick={createClickHandler("CONTROLLER")}
           className={isCtrlPressed ? "cursor-help" : "cursor-pointer"}
         >
           <ControllerBlock
@@ -180,15 +177,9 @@ export function CircuitView() {
         />
 
         <g
-          onMouseEnter={e => {
-            handleMouseEnter("MEMORY", e);
-          }}
-          onMouseLeave={() => {
-            handleMouseLeave();
-          }}
-          onClick={e => {
-            handleClick("MEMORY", e);
-          }}
+          onMouseEnter={createMouseEnterHandler("MEMORY")}
+          onMouseLeave={handleMouseLeave}
+          onClick={createClickHandler("MEMORY")}
           className={isCtrlPressed ? "cursor-help" : "cursor-pointer"}
         >
           <MemoryBlock
@@ -239,8 +230,13 @@ export function CircuitView() {
         </g>
       </svg>
 
-      {tooltip && (
-        <ComponentTooltip componentId={tooltip.componentId} x={tooltip.x} y={tooltip.y} onClose={closeTooltip} />
+      {tooltip !== null && (
+        <ComponentTooltip
+          componentId={tooltip.componentId}
+          x={tooltip.x}
+          y={tooltip.y}
+          onClose={closeTooltip}
+        />
       )}
     </div>
   );

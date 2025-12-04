@@ -14,7 +14,8 @@ export function ComponentTooltip({ componentId, x, y, onClose }: ComponentToolti
   const { fsmState, banks, currentAddress } = useSimulationStore();
   const info = COMPONENT_INFO[componentId];
 
-  if (info === undefined) {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (!info) {
     return null;
   }
 

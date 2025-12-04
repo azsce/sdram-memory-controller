@@ -19,4 +19,3 @@ function Toggle({
 }
 
 export { Toggle };
-export { toggleVariants } from "./toggle-variants";

@@ -36,7 +36,8 @@ function InputOTPSlot({
 }) {
   const inputOTPContext = React.useContext(OTPInputContext);
   const slot = inputOTPContext.slots[index];
-  const { char, hasFakeCaret, isActive } = slot ?? {};
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  const { char, hasFakeCaret, isActive } = slot || {};
 
   return (
     <div

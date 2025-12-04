@@ -173,7 +173,7 @@ function FieldError({
   ...props
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>;
-}) {
+}): React.ReactElement | null {
   const content = useMemo((): React.ReactNode => {
     if (children) {
       return children;

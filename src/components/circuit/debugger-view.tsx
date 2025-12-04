@@ -123,7 +123,7 @@ export function DebuggerView() {
           >
             <span className="text-muted-foreground">Buf:</span>
             <span className={senseAmpState !== null ? "text-purple-400" : "text-muted-foreground"}>
-              {senseAmpState !== null ? `R${senseAmpState.toString()}` : "-"}
+              {senseAmpState !== null ? `R${String(senseAmpState)}` : "-"}
             </span>
           </div>
         </div>
@@ -135,7 +135,7 @@ export function DebuggerView() {
               ADDR:0x{currentAddress.fullAddress.toString(16).padStart(8, "0").toUpperCase()}
             </span>
             <span className="text-muted-foreground">
-              B{String(currentAddress.bank)}/R{String(currentAddress.row)}/C{String(currentAddress.column)}
+              B{currentAddress.bank}/R{currentAddress.row}/C{currentAddress.column}
             </span>
             <span className="text-muted-foreground">|</span>
             <span className="text-green-400">IN:0x{dataInputRegister.toString(16).padStart(2, "0").toUpperCase()}</span>
@@ -154,7 +154,7 @@ export function DebuggerView() {
                 Hidden Refresh (CAS-before-RAS)
               </span>
               <span className="font-mono text-purple-300">
-                {hiddenRefresh.rowsRefreshed.toString()}/{totalRowsToRefresh.toString()} rows
+                {String(hiddenRefresh.rowsRefreshed)}/{String(totalRowsToRefresh)} rows
               </span>
             </div>
             <div className="flex items-center gap-1">
