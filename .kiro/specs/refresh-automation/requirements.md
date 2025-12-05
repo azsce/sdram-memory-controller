@@ -2,25 +2,94 @@
 
 ## Introduction
 
-This specification defines the automation of SDRAM refresh operations in the simulator. The current implementation requires manual refresh control through the left panel, which is not realistic for SDRAM behavior. This refactoring will implement fully automated refresh with configurable methods (burst vs. distributed/interleaved) and timing parameters, accessible through a configuration dialog in the header panel. The refresh system will be prioritized to guarantee no read/write operations occur during required refresh times, and the FSM control will be removed in favor of automatic scheduling.
+This specification defines the automation of SDRAM refresh operations in the simulator based on **modern computer system architecture** (1990s onward). The current implementation requires manual refresh control through the left panel, which is not realistic for SDRAM behavior. This refactoring will implement fully automated refresh managed entirely by the **Memory Controller**, with configurable trigger methods (RAS-Only, CAS-before-RAS, Hidden) and scheduling methods (Burst, Distributed), accessible through a configuration dialog in the header panel. The refresh system will be prioritized to guarantee no read/write operations occur during required refresh times.
+
+**Key Architectural Principle**: In modern systems, refresh is **exclusively managed by the Memory Controller**. The CPU:
+- Never participates in refresh decisions
+- Never knows when refresh occurs
+- Never has conditional logic for refresh
+- Only experiences being stalled when attempting operations during refresh
+- Has no visibility into refresh state or timing
+
+This reflects real-world SDRAM controller design where the memory controller is a separate hardware component (integrated into chipset or CPU die) that handles all DRAM management including refresh, timing, and arbitration.
+
+**Architecture Reference**: This specification is based on the analysis in `.ai/plan/refresh-architecture-analysis.md`, which details the three refresh triggering methods, bank-aware refresh logic, and implementation complexity for all six possible combinations.
+
+**Memory Architecture**: 4 banks × 16 rows × 16 columns = 1,024 cells (1 KB)
+- Bank: 2 bits (0-3)
+- Row: 4 bits (0-15)
+- Column: 4 bits (0-15)
+- Total: 10-bit addressing (0x000 to 0x3FF)
 
 ## Glossary
 
-- **Refresh Method**: The strategy for scheduling refresh operations (Burst or Distributed/Interleaved)
-- **Burst Refresh**: All rows refreshed consecutively in one long pause
-- **Distributed Refresh**: Individual rows refreshed at evenly-spaced intervals
+- **Refresh Trigger Method**: How refresh is initiated (RAS-Only, CAS-before-RAS, or Hidden)
+- **Refresh Schedule Method**: When refreshes occur (Burst or Distributed/Interleaved)
+- **RAS-Only Refresh**: External controller supplies row address, RAS goes LOW, CAS stays HIGH
+- **CAS-before-RAS (CBR) Refresh**: CAS goes LOW before RAS, chip uses internal counter
+- **Hidden Refresh**: Refresh piggybacked on READ operation, CAS stays LOW while RAS cycles
+- **Burst Refresh**: All rows refreshed consecutively in one long pause (64 operations for 4 banks × 16 rows)
+- **Distributed Refresh**: Individual rows refreshed at evenly-spaced intervals (one row per interval)
 - **Interleaved Refresh**: Same as distributed refresh, spreads refresh operations across time
 - **Refresh Interval**: Time between refresh operations (for distributed) or total refresh period (for burst)
 - **Refresh Priority**: The guarantee that refresh operations take precedence over read/write operations
 - **Refresh Configuration Dialog**: UI dialog for setting refresh parameters before simulation starts
 - **Auto-Refresh**: Automatic refresh triggered by the controller based on timing requirements
-- **CAS-before-RAS (CBR)**: The refresh triggering method where CAS goes low before RAS
+- **Memory Controller**: Hardware component responsible for all DRAM management (refresh, timing, arbitration)
+- **CPU**: Processing unit that issues read/write requests but has no knowledge of refresh operations
+- **Controller-Managed Refresh**: Refresh operations handled entirely by memory controller without CPU involvement
 - **Retention Time**: Maximum time before memory cells lose data (typically 64ms)
-- **tRFC**: Refresh Cycle Time - time required to complete one refresh operation
+- **tRFC**: Refresh Cycle Time - time required to complete one refresh operation (typically 60ns)
+- **Refresh Counter**: Internal counter in memory controller tracking which row to refresh next (CPU never sees this)
+- **Bank-Aware Refresh**: Refresh logic that tracks and refreshes each bank independently
+- **Refresh Counter**: Tracks current bank (0-3) and row (0-15) being refreshed
+- **Refresh Debt**: Number of rows behind schedule per bank (relevant for Hidden refresh)
+- **Slack Time**: Available time for operations between refreshes (interval - tRFC)
 
 ## Requirements
 
-### Requirement 1: Refresh Configuration Dialog (Only When Simulation Not Running)
+### Requirement 1: CPU and Memory Controller Architectural Separation
+
+**User Story:** As a student, I want to understand that the CPU and Memory Controller are separate components in modern systems, so that I can learn how DRAM management is delegated to specialized hardware.
+
+#### Acceptance Criteria
+
+1. WHEN the system is designed, THE Memory_Controller SHALL be the sole component responsible for all refresh operations
+2. WHEN the system is designed, THE CPU SHALL have zero knowledge of refresh timing, state, or counters
+3. WHEN the system is designed, THE CPU SHALL have zero conditional logic related to refresh
+4. WHEN the CPU issues a read/write request, THE CPU SHALL not check or consider refresh state
+5. WHEN refresh is due, THE Memory_Controller SHALL block CPU requests without requiring CPU awareness
+6. WHEN refresh is in progress, THE Memory_Controller SHALL set CPU_State to "STALLED"
+7. WHEN refresh completes, THE Memory_Controller SHALL resume CPU operations automatically
+8. WHEN the system displays architecture, THE UI SHALL clearly show Memory Controller as separate hardware from CPU
+9. WHEN refresh occurs, THE Memory_Controller SHALL maintain internal refresh counter invisible to CPU
+10. WHEN the user views documentation, THE System SHALL explain that CPU never participates in refresh decisions
+11. WHEN refresh configuration is changed, THE Memory_Controller SHALL handle all timing calculations without CPU involvement
+12. WHEN the simulation runs, THE CPU SHALL only experience: request → [optional stall] → complete (no refresh visibility)
+13. WHEN code is implemented, THE CPU_Component SHALL have no imports or references to refresh logic
+14. WHEN code is implemented, THE Memory_Controller_Component SHALL encapsulate all refresh state and logic
+15. WHEN the system is explained, THE Documentation SHALL state: "This reflects modern architecture (1990s+) where memory controllers are separate hardware"
+
+### Requirement 2: CPU Register Clearing on Read Operations
+
+**User Story:** As a student, I want CPU registers to be cleared before each read operation, so that I can clearly see the data lifecycle and understand that registers don't retain stale data from previous operations.
+
+**Note**: This is a CPU-side operation. The CPU manages its own registers. The Memory Controller has no involvement in CPU register management.
+
+#### Acceptance Criteria
+
+1. WHEN a read operation is initiated, THE System SHALL clear `dataOutputRegister` to 0
+2. WHEN a read operation is initiated, THE System SHALL clear `lastReadData` to null
+3. WHEN a read operation is initiated, THE System SHALL clear any burst read buffers
+4. WHEN registers are cleared, THE CPU_Block SHALL display empty/cleared state visually
+5. WHEN registers are cleared, THE CPU_Block SHALL show "---" or grayed out display
+6. WHEN a read operation is in progress, THE CPU_Block SHALL maintain cleared register display
+7. WHEN a read operation completes, THE System SHALL write received data to `dataOutputRegister`
+8. WHEN a read operation completes, THE System SHALL update `lastReadData` with received data
+9. WHEN data is written to registers, THE CPU_Block SHALL show data appearing animation
+10. WHEN data appears in registers, THE CPU_Block SHALL highlight the new data value
+
+### Requirement 2: Refresh Configuration Dialog (Only When Simulation Not Running)
 
 **User Story:** As a student, I want to configure refresh settings only before starting the simulation (when tick is 0), so that I understand refresh configuration must be set before operations begin, just like real SDRAM initialization.
 
@@ -40,9 +109,26 @@ This specification defines the automation of SDRAM refresh operations in the sim
 12. WHEN the simulation is reset (tick returns to 0), THE Refresh_Config_Button SHALL become enabled again
 13. WHEN the simulation starts (tick becomes > 0), THE System SHALL lock refresh configuration for the duration of the simulation
 
-### Requirement 2: Refresh Method Selection
+### Requirement 2: Refresh Trigger Method Selection
 
-**User Story:** As a student, I want to choose between burst and distributed refresh methods, so that I can understand the trade-offs between these approaches.
+**User Story:** As a student, I want to choose between three refresh trigger methods (RAS-Only, CAS-before-RAS, Hidden), so that I can understand how different SDRAM chips implement refresh and the trade-offs between external control, automatic operation, and opportunistic refresh.
+
+#### Acceptance Criteria
+
+1. WHEN the configuration dialog opens, THE Dialog SHALL display "Trigger Method" selection with three options: RAS-Only, CBR, Hidden
+2. WHEN the user selects "RAS-Only", THE Dialog SHALL display note "External trigger - CPU/Controller manages refresh counter"
+3. WHEN the user selects "CBR" (CAS-before-RAS), THE Dialog SHALL display note "Automatic - Chip uses internal counter"
+4. WHEN the user selects "Hidden", THE Dialog SHALL display note "Opportunistic - Requires active READ operations"
+5. WHEN RAS-Only is selected, THE System SHALL enable external refresh triggering
+6. WHEN CBR is selected, THE System SHALL use automatic internal counter
+7. WHEN Hidden is selected, THE System SHALL enable piggyback refresh on READ operations
+8. WHEN trigger method is changed, THE System SHALL update UI components accordingly (show/hide trigger button)
+9. WHEN trigger method is changed, THE System SHALL recalculate refresh timing and counter management
+10. WHEN the simulation is running, THE System SHALL not allow trigger method changes
+
+### Requirement 3: Refresh Schedule Method Selection
+
+**User Story:** As a student, I want to choose between burst and distributed refresh scheduling methods, so that I can understand the trade-offs between these approaches.
 
 #### Acceptance Criteria
 
@@ -53,7 +139,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 5. WHEN the refresh method is changed, THE System SHALL recalculate refresh timing based on the new method
 6. WHEN the simulation is running, THE System SHALL not allow refresh method changes
 
-### Requirement 3: Burst Refresh Timing Configuration
+### Requirement 4: Burst Refresh Timing Configuration
 
 **User Story:** As a student, I want to configure the burst refresh period, so that I can observe how different refresh intervals affect system behavior.
 
@@ -86,24 +172,28 @@ This specification defines the automation of SDRAM refresh operations in the sim
 11. WHEN the refresh interval input is invalid, THE Dialog SHALL display an error message and prevent saving
 12. WHEN distributed refresh is configured, THE Dialog SHALL display "Refresh overhead: X%" showing percentage of time spent refreshing
 
-### Requirement 5: Refresh Priority and Preemptive Blocking
+### Requirement 5: Memory Controller Refresh Priority and Preemptive Blocking
 
-**User Story:** As a student, I want refresh operations to always take priority with early prediction, so that I can observe realistic SDRAM behavior where data integrity is absolutely guaranteed and no row ever misses its refresh deadline.
+**User Story:** As a student, I want to see how the Memory Controller manages refresh priority with early prediction, so that I can observe realistic SDRAM behavior where data integrity is absolutely guaranteed and no row ever misses its refresh deadline.
+
+**Architectural Note**: All prediction, blocking, and arbitration logic resides in the **Memory Controller**. The CPU simply issues requests and receives responses. The CPU has no knowledge that blocking is due to refresh.
 
 #### Acceptance Criteria
 
-1. WHEN a read operation is requested, THE Refresh_System SHALL predict if refresh will be due before operation completes
-2. WHEN a write operation is requested, THE Refresh_System SHALL predict if refresh will be due before operation completes
-3. WHEN an operation would conflict with upcoming refresh, THE Refresh_System SHALL block the operation from starting
-4. WHEN an operation is blocked by upcoming refresh, THE CPU_State SHALL be set to "STALLED"
-5. WHEN refresh is due, THE Refresh_System SHALL execute immediately without waiting for operations
-6. WHEN refresh is in progress, THE Refresh_System SHALL block all new operation requests
-7. WHEN refresh completes, THE Refresh_System SHALL allow blocked operations to proceed
-8. WHEN refresh is blocking operations, THE System SHALL display a visual indicator showing "REFRESH PRIORITY - OPERATIONS BLOCKED"
-9. WHEN the system predicts refresh conflict, THE System SHALL never allow an operation to start that would miss refresh deadline
-10. WHEN calculating operation time, THE System SHALL include all phases: PRECHARGE + ACTIVE + READ/WRITE + tRP
-11. WHEN predicting refresh conflict, THE System SHALL use formula: (current_tick + operation_duration) >= next_refresh_tick
-12. WHEN refresh deadline is missed, THE System SHALL log a critical error (this should never happen)
+1. WHEN the CPU requests a read operation, THE Memory_Controller SHALL predict if refresh will be due before operation completes
+2. WHEN the CPU requests a write operation, THE Memory_Controller SHALL predict if refresh will be due before operation completes
+3. WHEN an operation would conflict with upcoming refresh, THE Memory_Controller SHALL block the operation from starting
+4. WHEN an operation is blocked by upcoming refresh, THE Memory_Controller SHALL set CPU_State to "STALLED"
+5. WHEN refresh is due, THE Memory_Controller SHALL execute refresh immediately without waiting for operations
+6. WHEN refresh is in progress, THE Memory_Controller SHALL block all new CPU operation requests
+7. WHEN refresh completes, THE Memory_Controller SHALL allow blocked operations to proceed
+8. WHEN refresh is blocking operations, THE Memory_Controller SHALL display visual indicator "REFRESH PRIORITY - OPERATIONS BLOCKED"
+9. WHEN the controller predicts refresh conflict, THE Memory_Controller SHALL never allow an operation to start that would miss refresh deadline
+10. WHEN calculating operation time, THE Memory_Controller SHALL include all phases: PRECHARGE + ACTIVE + READ/WRITE + tRP
+11. WHEN predicting refresh conflict, THE Memory_Controller SHALL use formula: (current_tick + operation_duration) >= next_refresh_tick
+12. WHEN refresh deadline is missed, THE Memory_Controller SHALL log a critical error (this should never happen)
+13. WHEN the CPU is stalled, THE CPU SHALL have no visibility into why it's stalled (could be refresh, could be bank conflict, etc.)
+14. WHEN operations resume, THE CPU SHALL simply continue without knowing refresh occurred
 
 ### Requirement 6: Automatic Refresh Scheduling
 
@@ -119,7 +209,101 @@ This specification defines the automation of SDRAM refresh operations in the sim
 6. WHEN the simulation is paused, THE Refresh_System SHALL maintain refresh timing state
 7. WHEN the simulation is reset, THE Refresh_System SHALL reset refresh counters and timers
 
-### Requirement 7: Remove Manual Refresh Controls
+### Requirement 7: RAS-Only Refresh (External Trigger) Implementation
+
+**User Story:** As a student, I want to manually trigger refresh operations using RAS-Only method, so that I can understand how external controllers manage refresh and observe the address bus carrying bank and row information.
+
+#### Acceptance Criteria
+
+1. WHEN RAS-Only trigger method is selected, THE CPU_Block SHALL display "Trigger Refresh" button
+2. WHEN RAS-Only trigger method is selected, THE CPU_Block SHALL display current refresh bank counter (0-3)
+3. WHEN RAS-Only trigger method is selected, THE CPU_Block SHALL display current refresh row counter (0-15)
+4. WHEN the user clicks "Trigger Refresh", THE System SHALL initiate one refresh operation
+5. WHEN refresh is triggered, THE Controller SHALL place bank address (2 bits) and row address (4 bits) on address bus
+6. WHEN refresh is triggered, THE Controller SHALL set RAS to LOW and keep CAS HIGH
+7. WHEN refresh completes, THE System SHALL increment row counter (0-15, wraps to 0)
+8. WHEN row counter wraps to 0, THE System SHALL increment bank counter (0-3, wraps to 0)
+9. WHEN refresh is in progress, THE Address_Bus SHALL display "Bank X, Row Y"
+10. WHEN refresh completes, THE Memory_Block SHALL highlight the refreshed row in the refreshed bank
+11. WHEN RAS-Only is active, THE Animation SHALL show: CPU → [Trigger] → Controller → [Address Bus] → DRAM Bank X
+12. WHEN all 16 rows in a bank are refreshed, THE System SHALL move to next bank
+13. WHEN all 4 banks are refreshed (64 total operations), THE Counters SHALL wrap back to Bank 0, Row 0
+14. WHEN RAS-Only trigger method is NOT selected, THE CPU_Block SHALL hide "Trigger Refresh" button
+
+### Requirement 8: CAS-before-RAS (CBR) Automatic Refresh Implementation
+
+**User Story:** As a student, I want to observe automatic refresh using CAS-before-RAS signaling, so that I can understand how SDRAM chips manage refresh internally without external address control.
+
+#### Acceptance Criteria
+
+1. WHEN CBR trigger method is selected, THE System SHALL automatically trigger refresh based on timing
+2. WHEN CBR refresh is triggered, THE Controller SHALL set CAS to LOW first, then RAS to LOW
+3. WHEN CBR refresh is triggered, THE Address_Bus SHALL not be used (internal counter)
+4. WHEN CBR refresh is in progress, THE System SHALL use internal bank counter (0-3) and row counter (0-15)
+5. WHEN CBR refresh completes, THE System SHALL automatically increment internal row counter
+6. WHEN internal row counter reaches 15, THE System SHALL wrap to 0 and increment bank counter
+7. WHEN CBR refresh is active, THE Memory_Block SHALL display "Refreshing Bank X, Row Y (Internal Counter)"
+8. WHEN CBR refresh is active, THE Animation SHALL show: Controller → [CAS LOW → RAS LOW] → DRAM (internal)
+9. WHEN all banks are refreshed (64 operations), THE Internal_Counters SHALL wrap back to Bank 0, Row 0
+10. WHEN CBR is selected, THE CPU_Block SHALL not show trigger button
+11. WHEN CBR is selected, THE Status_Display SHALL show "Automatic (Internal Counter)"
+12. WHEN CBR refresh must occur, THE System SHALL precharge all banks before refresh
+
+### Requirement 9: Hidden Refresh (Piggyback) Implementation
+
+**User Story:** As a student, I want to observe hidden refresh that occurs during READ operations, so that I can understand opportunistic refresh and see how data remains valid while refresh happens.
+
+#### Acceptance Criteria
+
+1. WHEN Hidden trigger method is selected, THE System SHALL only refresh during READ operations
+2. WHEN a READ operation completes, THE System SHALL check if refresh is due for the accessed bank
+3. WHEN refresh is due and READ completes, THE System SHALL extend the read cycle to perform refresh
+4. WHEN hidden refresh occurs, THE System SHALL keep CAS LOW (data valid) and cycle RAS
+5. WHEN hidden refresh occurs, THE System SHALL preserve read data in output register
+6. WHEN hidden refresh occurs, THE System SHALL refresh the next row in the currently accessed bank
+7. WHEN hidden refresh completes, THE System SHALL increment per-bank refresh counter for that bank
+8. WHEN Hidden refresh is active, THE System SHALL maintain separate refresh counters for each bank: [B0:R?, B1:R?, B2:R?, B3:R?]
+9. WHEN a bank is never read, THE System SHALL track "refresh debt" for that bank
+10. WHEN refresh debt exceeds threshold (e.g., 5 rows), THE System SHALL display warning "Bank X refresh debt: Y rows"
+11. WHEN refresh debt is critical (e.g., 10 rows), THE System SHALL force a read to that bank to trigger refresh
+12. WHEN hidden refresh is active, THE Animation SHALL show: READ Bank X → [Data Valid, CAS LOW] → [RAS Cycle] → Refresh Row Y in Bank X
+13. WHEN hidden refresh is active, THE Memory_Block SHALL show "Hidden Refresh: Bank X, Row Y (During Read)"
+14. WHEN Hidden is selected and no reads occur, THE System SHALL display warning "Hidden refresh requires READ operations"
+15. WHEN Hidden is selected, THE Status_Display SHALL show per-bank refresh progress: "B0:R3, B1:R7, B2:R2, B3:R5"
+
+### Requirement 10: Bank-Aware Refresh Counter Management
+
+**User Story:** As a student, I want to see how refresh counters track which bank and row to refresh next, so that I can understand the sequential refresh pattern across all banks.
+
+#### Acceptance Criteria
+
+1. WHEN refresh system initializes, THE System SHALL create refresh counters: currentBank (0-3), currentRow (0-15)
+2. WHEN RAS-Only or CBR refresh completes, THE System SHALL increment currentRow
+3. WHEN currentRow reaches 15 and increments, THE System SHALL wrap to 0 and increment currentBank
+4. WHEN currentBank reaches 3 and increments, THE System SHALL wrap to 0
+5. WHEN Hidden refresh is active, THE System SHALL maintain per-bank counters: hiddenRefreshCounters[4]
+6. WHEN Hidden refresh occurs in Bank 2, THE System SHALL only increment hiddenRefreshCounters[2]
+7. WHEN burst refresh is active, THE System SHALL refresh all banks sequentially: B0:R0-15, B1:R0-15, B2:R0-15, B3:R0-15
+8. WHEN distributed refresh is active, THE System SHALL refresh one row at a time across all banks
+9. WHEN refresh counter display is shown, THE Display SHALL show "Bank X, Row Y" format
+10. WHEN total refresh operations are calculated, THE System SHALL show "64 operations (4 banks × 16 rows)"
+
+### Requirement 11: Refresh Visualization with Bank Highlighting
+
+**User Story:** As a student, I want to see which bank and row are being refreshed with clear visual indicators, so that I can track refresh progress across all memory banks.
+
+#### Acceptance Criteria
+
+1. WHEN Bank 0 is being refreshed, THE Memory_Block SHALL highlight Bank 0 indicator
+2. WHEN Row 5 in Bank 0 is being refreshed, THE Memory_Block SHALL highlight Row 5 in Bank 0's display
+3. WHEN displaying Bank 1 and Bank 0 is being refreshed, THE System SHALL show indicator "Refreshing Bank 0, Row X"
+4. WHEN burst refresh is active, THE System SHALL show progress "Refreshing all banks: Bank X, Row Y (Z/64)"
+5. WHEN distributed refresh is active, THE System SHALL show "Next: Bank X, Row Y"
+6. WHEN Hidden refresh is active, THE System SHALL show per-bank status "B0:R3, B1:R7, B2:R2, B3:R5"
+7. WHEN refresh completes in a bank, THE System SHALL briefly flash that bank indicator
+8. WHEN all rows in a bank are refreshed, THE System SHALL show completion indicator for that bank
+
+### Requirement 12: Remove Manual Refresh Controls
 
 **User Story:** As a student, I want the refresh system to be fully automated, so that I don't have to manually manage refresh operations.
 
@@ -133,7 +317,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 6. WHEN the left panel is displayed, THE Left_Panel SHALL not show any refresh control components
 7. WHEN the refresh control section is removed, THE Left_Panel SHALL maintain proper layout and spacing
 
-### Requirement 8: Burst Read Operation with Dynamic Row Boundary Constraints
+### Requirement 13: Burst Read Operation with Dynamic Row Boundary Constraints
 
 **User Story:** As a student, I want to perform burst read operations on contiguous addresses within a single row with automatic burst length adjustment, so that I can observe how SDRAM efficiently reads sequential data and understand row boundary limitations.
 
@@ -157,7 +341,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 16. WHEN burst read completes, THE System SHALL return data for all addresses in the burst
 17. WHEN burst read is in progress, THE System SHALL display progress (e.g., "Burst: 3/8")
 
-### Requirement 9: Remove FSM Manual Control
+### Requirement 14: Remove FSM Manual Control
 
 **User Story:** As a developer, I want the FSM to operate automatically, so that state transitions are driven by timing and refresh requirements rather than manual control.
 
@@ -170,7 +354,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 5. WHEN refresh is due, THE FSM SHALL automatically transition to REFRESH or HIDDEN_REFRESH state
 6. WHEN operations complete, THE FSM SHALL automatically return to IDLE state
 
-### Requirement 10: Refresh Status Display
+### Requirement 15: Refresh Status Display
 
 **User Story:** As a student, I want to see the current refresh status, so that I can understand when and why refresh operations are occurring.
 
@@ -184,7 +368,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 6. WHEN refresh method is burst, THE Status_Display SHALL show "Method: Burst"
 7. WHEN refresh method is distributed, THE Status_Display SHALL show "Method: Distributed"
 
-### Requirement 11: Timing Validation Based on Physical Constraints and Slack Calculation
+### Requirement 16: Timing Validation Based on Physical Constraints and Slack Calculation
 
 **User Story:** As a student, I want the system to prevent invalid timing configurations based on real SDRAM physics and show me the "slack" time available, so that I understand the relationship between operation timing and refresh requirements.
 
@@ -205,7 +389,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 13. WHEN the user hovers over a disabled "Save" button, THE Dialog SHALL show tooltip with validation error
 14. WHEN timing is valid, THE Dialog SHALL display educational note: "Delaying refresh by one operation (≈50ns) is only 0.3% of 15.6µs interval"
 
-### Requirement 12: Default Refresh Configuration
+### Requirement 17: Default Refresh Configuration
 
 **User Story:** As a student, I want sensible default refresh settings, so that I can start learning without needing to understand all timing parameters immediately.
 
@@ -218,7 +402,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 5. WHEN the user opens the config dialog for the first time, THE Dialog SHALL display these default values
 6. WHEN the user resets the simulation, THE Refresh_System SHALL maintain the configured settings (not reset to defaults)
 
-### Requirement 13: Bank-Aware Refresh
+### Requirement 18: Bank-Aware Refresh Precharge Requirements
 
 **User Story:** As a student, I want to understand how refresh interacts with multiple banks, so that I can learn about bank management in SDRAM.
 
@@ -231,7 +415,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 5. WHEN refresh completes, THE Refresh_System SHALL allow banks to be activated again
 6. WHEN distributed refresh is active, THE Refresh_System SHALL minimize bank precharge overhead by timing refreshes during idle periods
 
-### Requirement 14: Visual Feedback During Refresh
+### Requirement 19: Visual Feedback During Refresh
 
 **User Story:** As a student, I want clear visual feedback during refresh operations, so that I can observe what is happening in the memory system.
 
@@ -244,7 +428,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 5. WHEN refresh completes, THE Memory_Block SHALL clear refresh indicators
 6. WHEN the debugger view is active, THE Debugger SHALL show refresh lifecycle steps
 
-### Requirement 15: Refresh Delay Logging for Educational Purposes
+### Requirement 20: Refresh Delay Logging for Educational Purposes
 
 **User Story:** As a student, I want to see when refresh operations are delayed by ongoing operations, so that I can understand the "slack" concept and see that small delays are acceptable.
 
@@ -260,7 +444,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 8. WHEN the user views refresh statistics, THE System SHALL display "Max delay observed: X ticks"
 9. WHEN refresh delay logging is active, THE System SHALL display delays in debugger view
 
-### Requirement 16: Refresh Deadline Monitoring
+### Requirement 21: Refresh Deadline Monitoring
 
 **User Story:** As a developer, I want the system to detect and log if a refresh deadline is ever missed, so that I can identify bugs in the refresh priority system.
 
@@ -272,7 +456,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 4. WHEN refresh deadline is missed, THE System SHALL still execute the refresh (data recovery attempt)
 5. WHEN the system is functioning correctly, THE Refresh_System SHALL never miss a deadline (this error should never occur)
 
-### Requirement 17: CPU Burst Read Registers with Data Bus Animation
+### Requirement 22: CPU Burst Read Registers with Data Bus Animation
 
 **User Story:** As a student, I want to see burst read data stored in CPU registers (R0-R7) with animated data transfer from memory, so that I can observe how sequential data flows through the data bus and gets stored in CPU registers.
 
@@ -300,7 +484,7 @@ This specification defines the automation of SDRAM refresh operations in the sim
 20. WHEN burst read completes, THE Data_Bus_Animation SHALL show multiple data packets flowing sequentially
 21. WHEN data bus is not active, THE Data_Bus_Wire SHALL appear in inactive/dim state
 
-### Requirement 18: Configuration Persistence
+### Requirement 23: Configuration Persistence
 
 **User Story:** As a student, I want my refresh configuration to persist during the session, so that I don't have to reconfigure it every time I reset the simulation.
 
@@ -311,3 +495,50 @@ This specification defines the automation of SDRAM refresh operations in the sim
 3. WHEN the user changes refresh settings, THE System SHALL apply them to the next simulation run
 4. WHEN the page is refreshed, THE System SHALL reset to default configuration (no localStorage persistence)
 5. WHEN the configuration dialog opens, THE Dialog SHALL display the current active configuration
+
+
+## Architectural Summary: CPU vs Memory Controller
+
+This specification implements the modern computer architecture (1990s onward) where:
+
+### Memory Controller Responsibilities
+- **Refresh Management**: All refresh timing, scheduling, and execution
+- **Refresh Counter**: Maintains internal counter for which row to refresh next
+- **Arbitration**: Decides when to block CPU requests for refresh
+- **Prediction**: Calculates if operations would conflict with refresh
+- **Bank Management**: Handles PRECHARGE_ALL before refresh
+- **Timing Control**: Manages all DRAM timing parameters (tRFC, tRP, tRCD, CL, etc.)
+- **Signal Generation**: Generates RAS, CAS, WE signals for refresh
+
+### CPU Responsibilities
+- **Request Generation**: Issues read/write requests with addresses
+- **Data Processing**: Processes data returned from memory
+- **Register Management**: Manages its own internal registers
+- **Stall Handling**: Waits when controller signals STALLED (without knowing why)
+
+### What CPU Does NOT Do
+- ❌ Check refresh timing
+- ❌ Maintain refresh counters
+- ❌ Make refresh decisions
+- ❌ Know when refresh occurs
+- ❌ Have conditional logic for refresh
+- ❌ Participate in refresh arbitration
+- ❌ See refresh state or configuration
+
+### Component Separation in Code
+```
+CPU Component:
+  - Issues requests
+  - Receives responses
+  - No refresh imports
+  - No refresh state
+  
+Memory Controller Component:
+  - Receives CPU requests
+  - Manages refresh state
+  - Blocks requests when needed
+  - Returns responses to CPU
+  - Encapsulates all refresh logic
+```
+
+This separation reflects real hardware where the memory controller is a distinct chip (or integrated into the CPU die but logically separate) that handles all DRAM complexity, freeing the CPU to focus on computation.
