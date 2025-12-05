@@ -1,4 +1,4 @@
-import type { SimulationState } from "@/src/lib/types";
+import type { SimulationState, CPURegisters } from "@/src/lib/types";
 import {
   transitionToHiddenRefresh,
   transitionToIdle,
@@ -61,6 +61,16 @@ export const createStateHandlers = (
   handleReadComplete: (state: SimulationState, data: number) => {
     const shouldRefresh = state.refreshMode === "HIDDEN" && state.tick >= state.nextRefreshTick;
 
+    // Update CPU register with final read data (Requirements 2.7-2.10, 25.4-25.11)
+    // burstCounter indicates which register to update (0-7)
+    const registerIndex = state.burstCounter;
+    const newCpuRegisters = [...state.cpuRegisters] as CPURegisters;
+    
+    // Only update if within valid register range (0-7)
+    if (registerIndex >= 0 && registerIndex < 8) {
+      newCpuRegisters[registerIndex] = data;
+    }
+
     if (shouldRefresh) {
       transitionToHiddenRefresh(set, state, {
         priorReadDataValid: true,
@@ -70,12 +80,14 @@ export const createStateHandlers = (
         activeWires: ["DATA_BUS"],
         dataOutputRegister: data,
         lastReadData: data,
+        cpuRegisters: newCpuRegisters,
       });
     } else {
       transitionToIdle(set, {
         currentLifecycleStep: "BUS_DRIVE",
         dataOutputRegister: data,
         lastReadData: data,
+        cpuRegisters: newCpuRegisters,
       });
     }
   },

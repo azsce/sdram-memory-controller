@@ -1,4 +1,4 @@
-import type { SimulationState, ReadLifecycleStep, WriteLifecycleStep } from "@/src/lib/types";
+import type { SimulationState, ReadLifecycleStep, WriteLifecycleStep, CPURegisters } from "@/src/lib/types";
 
 export interface TransitionToHiddenRefreshOptions {
   priorReadDataValid: boolean;
@@ -8,12 +8,14 @@ export interface TransitionToHiddenRefreshOptions {
   activeWires: string[];
   dataOutputRegister?: number;
   lastReadData?: number;
+  cpuRegisters?: CPURegisters;
 }
 
 export interface TransitionToIdleOptions {
   currentLifecycleStep: ReadLifecycleStep | WriteLifecycleStep | null;
   dataOutputRegister?: number;
   lastReadData?: number;
+  cpuRegisters?: CPURegisters;
 }
 
 export const transitionToHiddenRefresh = (
@@ -21,11 +23,13 @@ export const transitionToHiddenRefresh = (
   state: SimulationState,
   options: TransitionToHiddenRefreshOptions
 ) => {
+  // Phase 1: CAS_HOLD - CAS stays LOW (data valid), preparing refresh (Requirements 12.4)
   set({
     fsmState: "HIDDEN_REFRESH",
     cpuState: "BUSY",
     burstCounter: 0,
     pendingRequest: null,
+    // Hidden refresh: CAS stays LOW to keep data valid on output
     controlSignals: { RAS_N: 1, CAS_N: 0, WE_N: 1, CS_N: 0 },
     currentLifecycleStep: options.currentLifecycleStep,
     completedLifecycleSteps: [],
@@ -38,10 +42,12 @@ export const transitionToHiddenRefresh = (
       priorReadData: options.priorReadData,
     },
     currentWaitTicks: 1,
-    activeComponents: options.activeComponents,
+    // Include DATA_OUTPUT_REG to show data remains valid during hidden refresh
+    activeComponents: ["DATA_OUTPUT_REG", "SENSE_AMPS", "REFRESH_COUNTER"],
     activeWires: options.activeWires,
     ...(options.dataOutputRegister !== undefined && { dataOutputRegister: options.dataOutputRegister }),
     ...(options.lastReadData !== undefined && { lastReadData: options.lastReadData }),
+    ...(options.cpuRegisters !== undefined && { cpuRegisters: options.cpuRegisters }),
   });
 };
 
@@ -61,6 +67,7 @@ export const transitionToIdle = (
     activeWires: [],
     ...(options.dataOutputRegister !== undefined && { dataOutputRegister: options.dataOutputRegister }),
     ...(options.lastReadData !== undefined && { lastReadData: options.lastReadData }),
+    ...(options.cpuRegisters !== undefined && { cpuRegisters: options.cpuRegisters }),
   });
 };
 
@@ -200,12 +207,11 @@ export const processHiddenRefreshCycle = (
   memoryMatrix: SimulationState["memoryMatrix"]
 ) => {
   const isRasLow = state.controlSignals.RAS_N === 0;
+  const currentBank = state.currentAddress?.bank ?? 0;
+  const currentRow = refreshRowCounter & 0xF;
 
   if (!isRasLow) {
-    // Wrap refresh counter at 16 (use & 0xF)
-    const currentRow = refreshRowCounter & 0xF;
-    const currentBank = state.currentAddress?.bank ?? 0;
-    
+    // Phase 2: RAS_CYCLE - RAS goes LOW to perform refresh (Requirements 12.4)
     // Access correct bank's memory and recharge all cells in target row
     const newMatrix = memoryMatrix.map((bank, bankIdx) => {
       if (bankIdx === currentBank) {
@@ -219,14 +225,15 @@ export const processHiddenRefreshCycle = (
       return bank;
     });
 
+    // Hidden refresh: RAS cycles while CAS stays LOW (data valid)
     set({
       controlSignals: { RAS_N: 0, CAS_N: 0, WE_N: 1, CS_N: 0 },
       currentWaitTicks: 1,
       memoryMatrix: newMatrix,
-      activeComponents: ["REFRESH_COUNTER", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"],
+      activeComponents: ["DATA_OUTPUT_REG", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"],
     });
   } else {
-    // Update refresh counter modulo 16 (use & 0xF)
+    // Phase 3: COMPLETING - RAS returns HIGH, update counters (Requirements 12.7)
     set({
       controlSignals: { RAS_N: 1, CAS_N: 0, WE_N: 1, CS_N: 0 },
       currentWaitTicks: 1,
@@ -236,7 +243,7 @@ export const processHiddenRefreshCycle = (
         cyclesRemaining: hiddenRefresh.cyclesRemaining - 1,
         rowsRefreshed: hiddenRefresh.rowsRefreshed + 1,
       },
-      activeComponents: ["REFRESH_COUNTER", "SENSE_AMPS"],
+      activeComponents: ["DATA_OUTPUT_REG", "REFRESH_COUNTER"],
     });
   }
 };
@@ -302,16 +309,33 @@ export const transitionFromActiveToReadOrWrite = (
   });
 };
 
+/**
+ * Process burst read - updates CPU register with read data.
+ * Requirements: 2.7-2.10, 25.4-25.11
+ * - Write received data to appropriate register (R0-R7)
+ * - Update dataOutputRegister and lastReadData
+ */
 export const processBurstRead = (
   set: (partial: Partial<SimulationState>) => void,
   state: SimulationState,
   data: number
 ) => {
+  // Update the CPU register at the current burst counter index (Requirements 25.5-25.10)
+  // burstCounter is 0-indexed, so R0 gets first data, R1 gets second, etc.
+  const registerIndex = state.burstCounter;
+  const newCpuRegisters = [...state.cpuRegisters] as CPURegisters;
+  
+  // Only update if within valid register range (0-7)
+  if (registerIndex >= 0 && registerIndex < 8) {
+    newCpuRegisters[registerIndex] = data;
+  }
+
   set({
     burstCounter: state.burstCounter + 1,
     columnAddressCounter: state.columnAddressCounter + 1,
     dataOutputRegister: data,
     lastReadData: data,
+    cpuRegisters: newCpuRegisters,
     currentWaitTicks: 1,
     currentLifecycleStep: "DATA_LATCH",
     activeComponents: ["DATA_OUTPUT_REG", "SENSE_AMPS"],

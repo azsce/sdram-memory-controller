@@ -21,6 +21,7 @@ export function LeftPanel() {
     banks,
     initiateRead,
     initiateWrite,
+    initiateBurstRead,
     cancelOperation,
     decomposeAddress,
     forceState,
@@ -45,16 +46,20 @@ export function LeftPanel() {
     selectedRow,
     selectedColumn,
     selectedData,
+    selectedBurstLength,
+    maxBurstLength,
+    isBurstDisabled,
     setSelectedBank,
     setSelectedRow,
     setSelectedColumn,
     setSelectedData,
+    setSelectedBurstLength,
     handleRead,
     handleWrite,
     handleQuickAddress,
     handleRandomAccess,
     handleBurstRead,
-  } = useMemoryOperations({ initiateRead, initiateWrite, decomposeAddress });
+  } = useMemoryOperations({ initiateRead, initiateWrite, initiateBurstRead, decomposeAddress });
 
   return (
     <div className="h-full overflow-y-auto p-2 space-y-2 bg-card">
@@ -92,6 +97,10 @@ export function LeftPanel() {
           onRandomAccess={handleRandomAccess}
           onBurstRead={handleBurstRead}
           onCancel={cancelOperation}
+          burstLength={selectedBurstLength}
+          maxBurstLength={maxBurstLength}
+          isBurstDisabled={isBurstDisabled}
+          onBurstLengthChange={setSelectedBurstLength}
         />
       </Section>
 

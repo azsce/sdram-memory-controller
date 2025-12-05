@@ -112,6 +112,93 @@ export interface MemoryRequest {
   burstLength: number;
 }
 
+/**
+ * Burst Read Request - for initiating burst read operations.
+ * Requirements: 16.11-16.17
+ */
+export interface BurstReadRequest {
+  /** Starting address for burst read */
+  address: DecomposedAddress;
+  /** Number of consecutive columns to read (1-8, constrained by row boundary) */
+  length: number;
+}
+
+/**
+ * Burst Read Validation Result
+ * Requirements: 16.11, 16.14
+ */
+export interface BurstReadValidation {
+  /** Whether the burst read is valid */
+  isValid: boolean;
+  /** Error message if invalid */
+  error?: string;
+  /** Calculated max burst length for the given column */
+  maxBurstLength: number;
+  /** Adjusted burst length (may be reduced to fit row boundary) */
+  adjustedLength: number;
+}
+
+/**
+ * Calculates the maximum burst length based on selected column.
+ * Burst reads cannot cross row boundaries.
+ * Requirements: 16.2-16.10
+ *
+ * @param column - Selected column address (0-15)
+ * @returns Maximum burst length (0-8)
+ */
+export function calculateMaxBurstLength(column: number): number {
+  const remainingColumns = 16 - column;
+  if (remainingColumns <= 1) return 0; // Column 15: N/A (disabled)
+  if (remainingColumns === 2) return 2; // Column 14: max 2
+  if (remainingColumns === 3) return 3; // Column 13: max 3
+  if (remainingColumns === 4) return 4; // Column 12: max 4
+  return 8; // Columns 0-11: max 8
+}
+
+/**
+ * Validates a burst read request.
+ * Requirements: 16.11, 16.14
+ *
+ * @param address - Starting address
+ * @param length - Requested burst length
+ * @returns Validation result with adjusted length if needed
+ */
+export function validateBurstRead(
+  address: DecomposedAddress,
+  length: number
+): BurstReadValidation {
+  const maxBurstLength = calculateMaxBurstLength(address.column);
+
+  // Column 15: burst disabled
+  if (maxBurstLength === 0) {
+    return {
+      isValid: false,
+      error: "Burst read disabled at column 15 (row boundary)",
+      maxBurstLength: 0,
+      adjustedLength: 0,
+    };
+  }
+
+  // Invalid length
+  if (length < 1 || length > 8) {
+    return {
+      isValid: false,
+      error: `Invalid burst length: ${String(length)}. Must be 1-8.`,
+      maxBurstLength,
+      adjustedLength: Math.min(Math.max(1, length), maxBurstLength),
+    };
+  }
+
+  // Adjust length if it exceeds max for this column
+  const adjustedLength = Math.min(length, maxBurstLength);
+
+  return {
+    isValid: true,
+    maxBurstLength,
+    adjustedLength,
+  };
+}
+
 // Refresh Mode Types (Legacy - to be deprecated)
 export type RefreshMode = "AUTO" | "HIDDEN" | "SELF";
 
@@ -248,6 +335,19 @@ export interface HiddenRefreshState {
   priorReadData: number | null;
 }
 
+/**
+ * CPU Registers tuple type for burst read operations.
+ * 8 registers (R0-R7) for storing burst read data.
+ * Requirements: 25.1, 25.15, 25.16
+ */
+export type CPURegisters = [number, number, number, number, number, number, number, number];
+
+/**
+ * Initial CPU registers - all set to 0.
+ * Requirements: 25.16
+ */
+export const INITIAL_CPU_REGISTERS: CPURegisters = [0, 0, 0, 0, 0, 0, 0, 0];
+
 // Simulation State
 export interface SimulationState {
   // Time
@@ -265,6 +365,12 @@ export interface SimulationState {
 
   // CPU
   cpuState: CPUState;
+
+  /**
+   * CPU Registers (R0-R7) for burst read operations.
+   * Requirements: 25.1, 25.15, 25.16
+   */
+  cpuRegisters: CPURegisters;
 
   // Control Signals
   controlSignals: ControlSignals;

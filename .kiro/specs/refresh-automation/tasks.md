@@ -29,96 +29,96 @@
     - Create `calculateSafetyMargin` function
     - _Requirements: 19.5-19.10_
 
-- [-] 3. Implement core refresh logic (Memory Controller managed)
-  - [ ] 3.1 Implement refresh timer and scheduling
+- [x] 3. Implement core refresh logic (Memory Controller managed)
+  - [x] 3.1 Implement refresh timer and scheduling
     - Create `_checkRefreshDue` internal function
     - Implement `nextRefreshTick` calculation
     - Handle distributed vs burst scheduling
     - _Requirements: 9.1-9.7_
 
-  - [ ] 3.2 Implement refresh execution logic
+  - [x] 3.2 Implement refresh execution logic
     - Create `_executeRefresh` internal function
     - Implement bank/row counter increment with wrap (& 0xF for row, & 0x3 for bank)
     - Update memory matrix to mark cells as charged
     - _Requirements: 13.1-13.10_
 
-  - [ ] 3.3 Implement refresh priority and CPU blocking
+  - [x] 3.3 Implement refresh priority and CPU blocking
     - Create `_predictRefreshConflict` function
     - Create `_blockCPUForRefresh` function
     - Create `_resumeCPUAfterRefresh` function
     - Implement preemptive blocking for long operations
     - _Requirements: 8.1-8.14_
 
-  - [ ] 3.4 Implement burst refresh mode
+  - [x] 3.4 Implement burst refresh mode
     - Execute all 64 rows (4 banks × 16 rows) consecutively
     - Track progress with `burstRowsCompleted` and `burstTotalRows`
     - Block all operations during burst
     - _Requirements: 5.1-5.4, 6.1-6.7_
 
-  - [ ] 3.5 Implement distributed refresh mode
+  - [x] 3.5 Implement distributed refresh mode
     - Execute one row per interval
     - Calculate interval as retention_time / total_rows
     - Allow operations between refreshes
     - _Requirements: 5.1-5.4, 7.1-7.12_
 
-- [ ] 4. Implement refresh trigger signaling patterns
-  - [ ] 4.1 Implement CBR (CAS-before-RAS) signaling
+- [x] 4. Implement refresh trigger signaling patterns
+  - [x] 4.1 Implement CBR (CAS-before-RAS) signaling
     - Set CAS LOW first, then RAS LOW
     - Use internal counter (no address bus)
     - Automatic timing-based trigger
     - _Requirements: 11.1-11.12_
 
-  - [ ] 4.2 Implement RAS-Only signaling pattern
+  - [x] 4.2 Implement RAS-Only signaling pattern
     - Controller supplies bank/row address on address bus
     - Set RAS LOW, keep CAS HIGH
     - Controller manages external counter
     - _Requirements: 10.1-10.14_
 
-  - [ ] 4.3 Implement Hidden refresh signaling pattern
+  - [x] 4.3 Implement Hidden refresh signaling pattern
     - Extend READ cycle to perform refresh
     - Keep CAS LOW (data valid), cycle RAS
     - Maintain per-bank refresh counters
     - Track refresh debt per bank
     - _Requirements: 12.1-12.15_
 
-- [ ] 5. Implement CPU register management
-  - [ ] 5.1 Add CPU registers to state
+- [x] 5. Implement CPU register management
+  - [x] 5.1 Add CPU registers to state
     - Add `cpuRegisters: [number, number, number, number, number, number, number, number]` to state
     - Initialize all registers to 0
     - _Requirements: 25.1, 25.15, 25.16_
 
-  - [ ] 5.2 Implement register clearing on read start
+  - [x] 5.2 Implement register clearing on read start
     - Clear `dataOutputRegister` to 0
     - Clear `lastReadData` to null
     - Clear burst read buffers
     - _Requirements: 2.1-2.6_
 
-  - [ ] 5.3 Implement register update on read complete
+  - [x] 5.3 Implement register update on read complete
     - Write received data to appropriate register (R0-R7)
     - Update `dataOutputRegister` and `lastReadData`
     - _Requirements: 2.7-2.10, 25.4-25.11_
 
-- [ ] 6. Implement burst read operation
-  - [ ] 6.1 Add burst read action to store
+- [x] 6. Implement burst read operation
+  - [x] 6.1 Add burst read action to store
     - Create `initiateBurstRead(address, length)` action
     - Validate burst fits within row boundary
     - Calculate total duration for refresh conflict prediction
     - _Requirements: 16.11-16.17_
 
-  - [ ] 6.2 Implement dynamic burst length constraints
+  - [x] 6.2 Implement dynamic burst length constraints
     - Calculate max burst length based on selected column
     - Auto-reduce burst length when column changes
     - Disable burst when column is 15
     - _Requirements: 16.2-16.10_
 
-  - [ ] 6.3 Implement burst read execution
+  - [x] 6.3 Implement burst read execution
     - Read contiguous column addresses in same row
     - Update CPU registers sequentially (R0-R7)
     - Handle refresh blocking for entire burst
     - _Requirements: 16.12-16.17, 25.5-25.11_
 
-- [ ] 7. Remove manual refresh controls from left panel
-  - [ ] 7.1 Remove refresh control section
+- [-] 7. Remove manual refresh controls from left panel
+  - [-] 7.1 Remove refresh control section
     - Delete `refresh-control-section.tsx`
     - Delete `refresh-control/` folder and all files within
     - _Requirements: 15.1-15.7_

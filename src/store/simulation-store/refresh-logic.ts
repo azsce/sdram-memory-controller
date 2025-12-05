@@ -5,9 +5,13 @@
  * ALL refresh operations are managed automatically by the Memory Controller.
  * The CPU has zero knowledge of refresh timing, state, or counters.
  *
+ * Supports three trigger signaling patterns (Requirements 10-12):
+ * - CBR (CAS-before-RAS): Automatic timing-based trigger with internal counter
+ * - RAS-Only: Controller supplies bank/row address on address bus
+ * - Hidden: Extends READ cycle to perform refresh (piggyback)
  */
 
-import type { SimulationState, RefreshConfig, RefreshState, MemoryCell } from "@/src/lib/types";
+import type { SimulationState, RefreshConfig, RefreshState, MemoryCell, ControlSignals } from "@/src/lib/types";
 import {
   type BankIndex,
   type RowIndex,
@@ -21,19 +25,19 @@ import {
   addTicks,
 } from "@/src/lib/branded-types";
 import { TOTAL_ROWS } from "./refresh-config";
+import {
+  generateCBRSignaling,
+  generateRASOnlySignaling,
+  generateHiddenRefreshSignaling,
+  type RefreshSignalingState,
+} from "./refresh-signaling";
 
 // ============================================================================
 // SHARED REFRESH STATE BUILDERS (eliminates code duplication)
 // ============================================================================
 
-/** Control signals for active refresh operation */
-const REFRESH_ACTIVE_SIGNALS = { RAS_N: 0, CAS_N: 0, WE_N: 1, CS_N: 0 } as const;
-
 /** Control signals for idle state */
 const IDLE_SIGNALS = { RAS_N: 1, CAS_N: 1, WE_N: 1, CS_N: 1 } as const;
-
-/** Components active during refresh */
-const REFRESH_COMPONENTS = ["REFRESH_COUNTER", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"];
 
 interface RefreshCompletionState {
   memoryMatrix: MemoryCell[][][];
@@ -65,25 +69,13 @@ interface RefreshStartState {
   isRefreshing: true;
   refreshState: RefreshState;
   fsmState: "REFRESH";
-  controlSignals: typeof REFRESH_ACTIVE_SIGNALS;
+  controlSignals: ControlSignals;
   currentWaitTicks: number;
   activeComponents: string[];
 }
 
-function buildRefreshStartState(
-  refreshState: RefreshState,
-  tRFC: number
-): RefreshStartState {
-  return {
-    cpuState: "STALLED",
-    isRefreshing: true,
-    refreshState,
-    fsmState: "REFRESH",
-    controlSignals: REFRESH_ACTIVE_SIGNALS,
-    currentWaitTicks: tRFC,
-    activeComponents: REFRESH_COMPONENTS,
-  };
-}
+// Note: buildRefreshStartState is kept for backward compatibility but
+// buildRefreshStartStateWithSignaling is preferred for trigger-method-aware refresh
 
 // ============================================================================
 // 3.1 REFRESH TIMER AND SCHEDULING (Requirements 9.1-9.7)
@@ -471,7 +463,10 @@ export function processRefreshTick(
 }
 
 /**
- * Starts a new refresh operation based on schedule method.
+ * Starts a new refresh operation based on schedule method and trigger method.
+ * Applies the appropriate signaling pattern (CBR, RAS-Only, or Hidden).
+ *
+ * Requirements: 10.1-10.14, 11.1-11.12
  */
 function startRefresh(state: SimulationState): Partial<SimulationState> {
   const { refreshConfig, refreshState } = state;
@@ -479,19 +474,89 @@ function startRefresh(state: SimulationState): Partial<SimulationState> {
     ? initializeBurstRefresh(refreshState)
     : initializeDistributedRefresh(refreshState);
 
-  return buildRefreshStartState(newRefreshState, refreshConfig.tRFC);
+  // Get signaling state based on trigger method
+  const signalingState = getSignalingForTriggerMethod(
+    refreshConfig.triggerMethod,
+    unsafeBankIndex(newRefreshState.currentRefreshBank),
+    unsafeRowIndex(newRefreshState.currentRefreshRow),
+    true // isStarting
+  );
+
+  return buildRefreshStartStateWithSignaling(newRefreshState, refreshConfig.tRFC, signalingState);
 }
 
 /**
- * Processes ongoing refresh operation.
+ * Gets the appropriate signaling state based on trigger method.
+ * This determines the control signals and active components for refresh.
+ *
+ * Requirements: 10.5-10.6, 11.2-11.4, 12.4-12.5
+ */
+function getSignalingForTriggerMethod(
+  triggerMethod: RefreshConfig["triggerMethod"],
+  bank: BankIndex,
+  row: RowIndex,
+  isStarting: boolean
+): RefreshSignalingState {
+  switch (triggerMethod) {
+    case "CBR":
+      // CBR: CAS goes LOW first, then RAS (Requirements 11.2)
+      return generateCBRSignaling(isStarting ? "CAS_LOW" : "RAS_LOW");
+
+    case "RAS_ONLY":
+      // RAS-Only: Controller supplies address, RAS LOW, CAS HIGH (Requirements 10.5-10.6)
+      return generateRASOnlySignaling(isStarting ? "ADDRESS_SETUP" : "RAS_LOW", bank, row);
+
+    case "HIDDEN":
+      // Hidden: CAS stays LOW (data valid), RAS cycles (Requirements 12.4)
+      return generateHiddenRefreshSignaling(isStarting ? "CAS_HOLD" : "RAS_CYCLE", bank, row);
+  }
+}
+
+/**
+ * Builds refresh start state with signaling-specific control signals.
+ */
+function buildRefreshStartStateWithSignaling(
+  refreshState: RefreshState,
+  tRFC: number,
+  signalingState: RefreshSignalingState
+): RefreshStartState {
+  return {
+    cpuState: "STALLED",
+    isRefreshing: true,
+    refreshState,
+    fsmState: "REFRESH",
+    controlSignals: signalingState.controlSignals,
+    currentWaitTicks: tRFC,
+    activeComponents: signalingState.activeComponents,
+  };
+}
+
+/**
+ * Processes ongoing refresh operation with trigger-method-specific signaling.
  */
 function processOngoingRefresh(state: SimulationState): Partial<SimulationState> | null {
   if (state.currentWaitTicks > 0) {
     return null;
   }
-  return state.refreshConfig.scheduleMethod === "BURST"
+
+  // Apply trigger-method-specific signaling during refresh execution
+  const signalingState = getSignalingForTriggerMethod(
+    state.refreshConfig.triggerMethod,
+    unsafeBankIndex(state.refreshState.currentRefreshBank),
+    unsafeRowIndex(state.refreshState.currentRefreshRow),
+    false // not starting, in progress
+  );
+
+  const baseResult = state.refreshConfig.scheduleMethod === "BURST"
     ? processBurstRefreshTick(state)
     : processDistributedRefreshTick(state);
+
+  // Merge signaling state with base result
+  return {
+    ...baseResult,
+    controlSignals: signalingState.controlSignals,
+    activeComponents: signalingState.activeComponents,
+  };
 }
 
 /**

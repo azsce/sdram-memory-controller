@@ -8,6 +8,9 @@ import type {
   RefreshMode,
   RefreshConfig,
 } from "@/src/lib/types";
+import { INITIAL_CPU_REGISTERS, validateBurstRead } from "@/src/lib/types";
+import { predictRefreshConflict, calculateOperationDuration } from "./refresh-logic";
+import { unsafeTick } from "@/src/lib/branded-types";
 import { validateRefreshConfig, createInitialRefreshState } from "./refresh-config";
 import { INITIAL_HIDDEN_REFRESH } from "./constants";
 import { createInitialMemoryMatrix, decomposeAddress } from "./utils";
@@ -53,6 +56,8 @@ export interface SimulationActions extends StateHandlers {
   setTotalRowsToRefresh: (rows: number) => void;
   // NEW: Refresh configuration actions (Requirements 3.1-3.3, 3.10-3.13)
   setRefreshConfig: (config: RefreshConfig) => { success: boolean; errors: string[]; warnings: string[] };
+  // NEW: Burst read action (Requirements 16.11-16.17)
+  initiateBurstRead: (address: DecomposedAddress, length: number) => { success: boolean; error?: string };
 }
 
 export const createActions = (
@@ -96,6 +101,8 @@ export const createActions = (
       ...initialState,
       memoryMatrix: createInitialMemoryMatrix(),
       hiddenRefresh: INITIAL_HIDDEN_REFRESH,
+      // Reset CPU registers to initial state (Requirements: 25.16)
+      cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
       // Preserve refresh configuration
       refreshConfig: preservedRefreshConfig,
       // Reset refresh state with nextRefreshTick based on config
@@ -185,6 +192,10 @@ export const createActions = (
       return;
     }
 
+    // Clear registers on read start (Requirements 2.1-2.6)
+    // - Clear dataOutputRegister to 0 (Req 2.1)
+    // - Clear lastReadData to null (Req 2.2)
+    // - Clear burst read buffers / CPU registers (Req 2.3)
     set({
       pendingRequest: { type: "READ", address, burstLength: state.burstLength },
       currentAddress: address,
@@ -195,6 +206,10 @@ export const createActions = (
       completedLifecycleSteps: [],
       activeComponents: ["CPU", "ADDRESS_REG"],
       activeWires: ["ADDRESS_BUS"],
+      // Clear registers on read start (Requirements 2.1-2.3)
+      dataOutputRegister: 0,
+      lastReadData: null,
+      cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
     });
   },
 
@@ -378,6 +393,100 @@ export const createActions = (
       success: true,
       errors: [],
       warnings: validation.warnings,
+    };
+  },
+
+  /**
+   * Initiates a burst read operation.
+   *
+   * Requirements: 16.11-16.17
+   * - Validates burst fits within row boundary
+   * - Calculates total duration for refresh conflict prediction
+   * - Blocks entire burst if refresh conflict detected
+   * - Clears CPU registers before read (Requirements 2.1-2.6)
+   * - Updates CPU registers sequentially (R0-R7) during burst (Requirements 25.5-25.11)
+   */
+  initiateBurstRead: (address: DecomposedAddress, length: number) => {
+    const state = get();
+
+    // Check if already in an operation
+    if (state.fsmState !== "IDLE") {
+      return {
+        success: false,
+        error: "Cannot initiate burst read: operation in progress",
+      };
+    }
+
+    // Check if blocked by refresh (Requirements 8.1-8.6)
+    if (state.isRefreshing) {
+      get().addError({ type: "REFRESH_COLLISION", message: "BURST BLOCKED: REFRESH PRIORITY", component: "CPU" });
+      set({ cpuState: "STALLED" });
+      return {
+        success: false,
+        error: "BURST BLOCKED: REFRESH PRIORITY",
+      };
+    }
+
+    // Validate burst read request (Requirements 16.11, 16.2-16.10)
+    const validation = validateBurstRead(address, length);
+
+    if (!validation.isValid) {
+      return {
+        success: false,
+        error: validation.error,
+      };
+    }
+
+    // Use adjusted length (may be reduced to fit row boundary)
+    const adjustedLength = validation.adjustedLength;
+
+    // Calculate total duration for refresh conflict prediction (Requirements 16.13-16.14)
+    const operationDuration = calculateOperationDuration(
+      "BURST_READ",
+      adjustedLength,
+      state.timingConfig
+    );
+
+    // Check for refresh conflict - block entire burst if conflict detected (Requirements 16.14-16.15)
+    const wouldConflict = predictRefreshConflict(
+      unsafeTick(state.tick),
+      operationDuration,
+      unsafeTick(state.refreshState.nextRefreshTick)
+    );
+
+    if (wouldConflict) {
+      get().addError({ type: "REFRESH_COLLISION", message: "BURST BLOCKED: REFRESH PRIORITY", component: "CPU" });
+      set({ cpuState: "STALLED" });
+      return {
+        success: false,
+        error: "BURST BLOCKED: REFRESH PRIORITY",
+      };
+    }
+
+    // Clear registers on burst read start (Requirements 2.1-2.6)
+    // - Clear dataOutputRegister to 0 (Req 2.1)
+    // - Clear lastReadData to null (Req 2.2)
+    // - Clear burst read buffers / CPU registers (Req 2.3)
+    set({
+      pendingRequest: { type: "READ", address, burstLength: adjustedLength },
+      currentAddress: address,
+      addressRegister: address.fullAddress,
+      columnAddressCounter: address.column,
+      burstLength: adjustedLength,
+      burstCounter: 0,
+      cpuState: "BUSY",
+      currentLifecycleStep: "REQ_GEN",
+      completedLifecycleSteps: [],
+      activeComponents: ["CPU", "ADDRESS_REG"],
+      activeWires: ["ADDRESS_BUS"],
+      // Clear registers on burst read start (Requirements 2.1-2.3)
+      dataOutputRegister: 0,
+      lastReadData: null,
+      cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
+    });
+
+    return {
+      success: true,
     };
   },
 });

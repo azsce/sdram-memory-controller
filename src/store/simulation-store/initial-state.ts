@@ -1,5 +1,5 @@
 import type { SimulationState } from "@/src/lib/types";
-import { DEFAULT_REFRESH_CONFIG, INITIAL_REFRESH_STATE } from "@/src/lib/types";
+import { DEFAULT_REFRESH_CONFIG, INITIAL_REFRESH_STATE, INITIAL_CPU_REGISTERS } from "@/src/lib/types";
 import { DEFAULT_TIMING, INITIAL_HIDDEN_REFRESH } from "./constants";
 import { createInitialMemoryMatrix } from "./utils";
 
@@ -12,6 +12,8 @@ export const initialState: SimulationState = {
   fsmState: "IDLE",
   previousFsmState: "IDLE",
   cpuState: "IDLE",
+  // CPU Registers (R0-R7) for burst read operations (Requirements: 25.1, 25.15, 25.16)
+  cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
   controlSignals: {
     RAS_N: 1,
     CAS_N: 1,

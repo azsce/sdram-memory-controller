@@ -1,8 +1,10 @@
 "use client";
 
 import { Button } from "@/src/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/components/ui/select";
 import { Search, Pencil, Shuffle, BookOpen } from "lucide-react";
 import type { CPUState } from "@/src/lib/types";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/src/components/ui/tooltip";
 
 interface OperationsSectionProps {
   readonly cpuState: CPUState;
@@ -11,6 +13,14 @@ interface OperationsSectionProps {
   readonly onRandomAccess: () => void;
   readonly onBurstRead: () => void;
   readonly onCancel: () => void;
+  /** Current burst length selection (Requirements 16.1-16.10) */
+  readonly burstLength: number;
+  /** Maximum burst length based on selected column */
+  readonly maxBurstLength: number;
+  /** Whether burst is disabled (column 15) */
+  readonly isBurstDisabled: boolean;
+  /** Callback to change burst length */
+  readonly onBurstLengthChange: (length: number) => void;
 }
 
 export function OperationsSection({
@@ -20,7 +30,14 @@ export function OperationsSection({
   onRandomAccess,
   onBurstRead,
   onCancel,
+  burstLength,
+  maxBurstLength,
+  isBurstDisabled,
+  onBurstLengthChange,
 }: Readonly<OperationsSectionProps>) {
+  // Generate burst length options based on max (Requirements 16.2-16.8)
+  const burstLengthOptions = Array.from({ length: maxBurstLength }, (_, i) => i + 1);
+
   return (
     <>
       <div className="grid grid-cols-2 gap-1">
@@ -44,10 +61,52 @@ export function OperationsSection({
           <Shuffle className="w-2.5 h-2.5 mr-1" />
           Random
         </Button>
-        <Button onClick={onBurstRead} variant="outline" size="sm" className="h-5 text-[9px] bg-transparent">
-          <BookOpen className="w-2.5 h-2.5 mr-1" />
-          Burst
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  onClick={onBurstRead}
+                  variant="outline"
+                  size="sm"
+                  className="h-5 text-[9px] bg-transparent"
+                  disabled={cpuState === "BUSY" || isBurstDisabled}
+                >
+                  <BookOpen className="w-2.5 h-2.5 mr-1" />
+                  Burst
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {isBurstDisabled && (
+              <TooltipContent>
+                <p>Burst disabled at column 15 (row boundary)</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+      {/* Burst Length Selector (Requirements 16.1-16.10) */}
+      <div className="flex items-center gap-1">
+        <span className="text-[9px] text-muted-foreground">Burst:</span>
+        <Select
+          value={String(burstLength)}
+          onValueChange={v => {
+            onBurstLengthChange(Number(v));
+          }}
+          disabled={isBurstDisabled || cpuState === "BUSY"}
+        >
+          <SelectTrigger className="h-5 w-14 text-[9px]">
+            <SelectValue placeholder={isBurstDisabled ? "N/A" : String(burstLength)} />
+          </SelectTrigger>
+          <SelectContent>
+            {burstLengthOptions.map(len => (
+              <SelectItem key={len} value={String(len)} className="text-[9px]">
+                {len}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="text-[9px] text-muted-foreground">/ {isBurstDisabled ? "N/A" : maxBurstLength}</span>
       </div>
       {cpuState === "BUSY" && (
         <Button onClick={onCancel} variant="destructive" size="sm" className="w-full h-5 text-[9px]">

@@ -1,18 +1,19 @@
 import { useCallback } from "react";
 import type { DecomposedAddress } from "@/src/lib/types";
 import { createAddress, generateRandomAddress, generateRandomByte } from "../utils";
-import { MEMORY_CONFIG } from "../constants";
 
 interface UseMemoryHandlersProps {
   readonly selectedBank: number;
   readonly selectedRow: number;
   readonly selectedColumn: number;
   readonly selectedData: number;
+  readonly selectedBurstLength: number;
   readonly setSelectedBank: (bank: number) => void;
   readonly setSelectedRow: (row: number) => void;
   readonly setSelectedColumn: (column: number) => void;
   readonly initiateRead: (address: DecomposedAddress) => void;
   readonly initiateWrite: (address: DecomposedAddress, data: number) => void;
+  readonly initiateBurstRead: (address: DecomposedAddress, length: number) => { success: boolean; error?: string };
   readonly decomposeAddress: (addr: number) => DecomposedAddress;
 }
 
@@ -21,11 +22,13 @@ export function useMemoryHandlers({
   selectedRow,
   selectedColumn,
   selectedData,
+  selectedBurstLength,
   setSelectedBank,
   setSelectedRow,
   setSelectedColumn,
   initiateRead,
   initiateWrite,
+  initiateBurstRead,
   decomposeAddress,
 }: UseMemoryHandlersProps) {
   const handleRead = useCallback(() => {
@@ -63,13 +66,17 @@ export function useMemoryHandlers({
     }
   }, [decomposeAddress, setSelectedBank, setSelectedRow, setSelectedColumn, initiateRead, initiateWrite]);
 
+  /**
+   * Handles burst read operation using the store's initiateBurstRead action.
+   * Requirements: 16.11-16.17
+   * - Uses selected address and burst length
+   * - Validates burst fits within row boundary
+   * - Handles refresh blocking for entire burst
+   */
   const handleBurstRead = useCallback(() => {
-    for (let i = 0; i < MEMORY_CONFIG.BURST_READ_COUNT; i++) {
-      setTimeout(() => {
-        handleRead();
-      }, i * MEMORY_CONFIG.BURST_READ_DELAY_MS);
-    }
-  }, [handleRead]);
+    const address = createAddress(selectedBank, selectedRow, selectedColumn);
+    initiateBurstRead(address, selectedBurstLength);
+  }, [selectedBank, selectedRow, selectedColumn, selectedBurstLength, initiateBurstRead]);
 
   return {
     handleRead,
