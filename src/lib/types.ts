@@ -112,8 +112,132 @@ export interface MemoryRequest {
   burstLength: number;
 }
 
-// Refresh Mode Types
+// Refresh Mode Types (Legacy - to be deprecated)
 export type RefreshMode = "AUTO" | "HIDDEN" | "SELF";
+
+// ============================================================================
+// NEW REFRESH AUTOMATION TYPES
+// ============================================================================
+
+/**
+ * Refresh Trigger Method - determines the SIGNALING PATTERN used for refresh.
+ * ALL methods are managed automatically by the Memory Controller.
+ * The CPU NEVER participates in refresh decisions regardless of trigger method.
+ *
+ * - RAS_ONLY: Controller supplies row address on address bus, RAS goes LOW
+ * - CBR: Controller sends CAS-before-RAS sequence, chip uses internal counter
+ * - HIDDEN: Controller extends READ cycle to perform refresh
+ */
+export type RefreshTriggerMethod = "RAS_ONLY" | "CBR" | "HIDDEN";
+
+/**
+ * Refresh Schedule Method - determines WHEN refreshes occur.
+ *
+ * - BURST: All rows refreshed consecutively in one long pause (64 operations for 4 banks × 16 rows)
+ * - DISTRIBUTED: Individual rows refreshed at evenly-spaced intervals (one row per interval)
+ */
+export type RefreshScheduleMethod = "BURST" | "DISTRIBUTED";
+
+/**
+ * Refresh Configuration - all timing values in virtual clock ticks.
+ * Configuration can only be changed when tick === 0 (simulation not started).
+ */
+export interface RefreshConfig {
+  /** How refresh is signaled (RAS-Only, CAS-before-RAS, or Hidden) */
+  triggerMethod: RefreshTriggerMethod;
+
+  /** When refreshes occur (Burst or Distributed/Interleaved) */
+  scheduleMethod: RefreshScheduleMethod;
+
+  /** Ticks before burst refresh occurs (for BURST schedule) */
+  burstPeriod: number;
+
+  /** Ticks between individual row refreshes (for DISTRIBUTED schedule) */
+  distributedInterval: number;
+
+  /** Maximum ticks before memory cells lose data */
+  retentionTime: number;
+
+  /** Refresh cycle time - ticks required to complete one refresh operation */
+  tRFC: number;
+}
+
+/**
+ * Refresh State - runtime state managed by the Memory Controller.
+ * The CPU has zero visibility into this state.
+ */
+export interface RefreshState {
+  /** Whether a refresh operation is currently in progress */
+  isRefreshing: boolean;
+
+  /** Current phase of refresh operation */
+  refreshPhase: "IDLE" | "PRECHARGE" | "REFRESHING" | "COMPLETING";
+
+  /** Current bank being refreshed (0-3) - for RAS-Only and CBR */
+  currentRefreshBank: number;
+
+  /** Current row being refreshed (0-15) - for RAS-Only and CBR */
+  currentRefreshRow: number;
+
+  /** Per-bank row counters for Hidden refresh [B0, B1, B2, B3] */
+  hiddenRefreshCounters: [number, number, number, number];
+
+  /** Refresh debt per bank - rows behind schedule (for Hidden refresh) */
+  refreshDebtPerBank: [number, number, number, number];
+
+  /** Tick when next refresh should occur */
+  nextRefreshTick: number;
+
+  /** Countdown timer to next refresh */
+  refreshTimer: number;
+
+  /** Total refresh operations completed (for statistics) */
+  totalRefreshesCompleted: number;
+
+  /** Count of refreshes that were delayed by operations */
+  delayedRefreshCount: number;
+
+  /** Maximum delay observed in ticks */
+  maxDelayObserved: number;
+
+  /** Rows completed in current burst (for BURST schedule) */
+  burstRowsCompleted: number;
+
+  /** Total rows to refresh in burst: 64 (4 banks × 16 rows) */
+  burstTotalRows: number;
+}
+
+/**
+ * Default refresh configuration with tick-based defaults.
+ * Memory Architecture: 4 banks × 16 rows × 16 columns = 1,024 cells (1 KB)
+ */
+export const DEFAULT_REFRESH_CONFIG: RefreshConfig = {
+  triggerMethod: "CBR",
+  scheduleMethod: "DISTRIBUTED",
+  burstPeriod: 6400, // Ticks before burst refresh
+  distributedInterval: 100, // Ticks between row refreshes (retentionTime / 64)
+  retentionTime: 6400, // Max ticks before data loss
+  tRFC: 6, // Refresh cycle time in ticks
+};
+
+/**
+ * Initial refresh state - all counters at zero, not refreshing.
+ */
+export const INITIAL_REFRESH_STATE: RefreshState = {
+  isRefreshing: false,
+  refreshPhase: "IDLE",
+  currentRefreshBank: 0,
+  currentRefreshRow: 0,
+  hiddenRefreshCounters: [0, 0, 0, 0],
+  refreshDebtPerBank: [0, 0, 0, 0],
+  nextRefreshTick: 100, // First refresh at distributedInterval
+  refreshTimer: 100,
+  totalRefreshesCompleted: 0,
+  delayedRefreshCount: 0,
+  maxDelayObserved: 0,
+  burstRowsCompleted: 0,
+  burstTotalRows: 64, // 4 banks × 16 rows
+};
 
 // Hidden Refresh State
 export interface HiddenRefreshState {
@@ -162,7 +286,7 @@ export interface SimulationState {
   // Memory Matrix (4 banks × 16 rows × 16 columns)
   memoryMatrix: MemoryCell[][][];
 
-  // Refresh
+  // Legacy Refresh (to be deprecated)
   refreshCounter: number;
   refreshInterval: number; // In ticks
   isRefreshing: boolean;
@@ -171,6 +295,10 @@ export interface SimulationState {
   hiddenRefresh: HiddenRefreshState;
   refreshRowCounter: number; // Current row being refreshed
   totalRowsToRefresh: number; // Total rows needing refresh per cycle
+
+  // NEW: Automated Refresh Configuration (Memory Controller managed)
+  refreshConfig: RefreshConfig;
+  refreshState: RefreshState;
 
   // Timing
   timingConfig: TimingConfig;

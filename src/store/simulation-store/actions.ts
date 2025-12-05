@@ -6,7 +6,9 @@ import type {
   SimulationError,
   WaveformSample,
   RefreshMode,
+  RefreshConfig,
 } from "@/src/lib/types";
+import { validateRefreshConfig, createInitialRefreshState } from "./refresh-config";
 import { INITIAL_HIDDEN_REFRESH } from "./constants";
 import { createInitialMemoryMatrix, decomposeAddress } from "./utils";
 import { initialState } from "./initial-state";
@@ -17,6 +19,7 @@ import {
   initiateAutoRefresh,
   dispatchStateHandler,
 } from "./helpers";
+import { processRefreshTick } from "./refresh-logic";
 
 export interface SimulationActions extends StateHandlers {
   play: () => void;
@@ -48,6 +51,8 @@ export interface SimulationActions extends StateHandlers {
   setRefreshMode: (mode: RefreshMode) => void;
   initiateHiddenRefresh: () => void;
   setTotalRowsToRefresh: (rows: number) => void;
+  // NEW: Refresh configuration actions (Requirements 3.1-3.3, 3.10-3.13)
+  setRefreshConfig: (config: RefreshConfig) => { success: boolean; errors: string[]; warnings: string[] };
 }
 
 export const createActions = (
@@ -83,10 +88,22 @@ export const createActions = (
   },
 
   reset: () => {
+    const currentState = get();
+    // Preserve refresh configuration across reset (per Requirements 3.12-3.13)
+    const preservedRefreshConfig = currentState.refreshConfig;
+    
     set({
       ...initialState,
       memoryMatrix: createInitialMemoryMatrix(),
       hiddenRefresh: INITIAL_HIDDEN_REFRESH,
+      // Preserve refresh configuration
+      refreshConfig: preservedRefreshConfig,
+      // Reset refresh state with nextRefreshTick based on config
+      refreshState: {
+        ...initialState.refreshState,
+        nextRefreshTick: preservedRefreshConfig.distributedInterval,
+        refreshTimer: preservedRefreshConfig.distributedInterval,
+      },
     });
   },
 
@@ -263,13 +280,26 @@ export const createActions = (
     const waveformHistory = [...state.waveformHistory.slice(-500), sample];
     const currentWaitTicks = Math.max(0, state.currentWaitTicks - 1);
 
+    // Update tick first
     set({
       tick: newTick,
       waveformHistory,
       currentWaitTicks,
     });
 
-    get().transitionFSM();
+    // Process automated refresh logic (Memory Controller managed)
+    // This handles refresh timer, scheduling, and execution
+    const updatedState = get();
+    const refreshUpdate = processRefreshTick(updatedState);
+    if (refreshUpdate) {
+      set(refreshUpdate);
+    }
+
+    // Only transition FSM if not in refresh-controlled state
+    const currentState = get();
+    if (!currentState.refreshState.isRefreshing) {
+      get().transitionFSM();
+    }
   },
 
   addError: error => {
@@ -303,5 +333,51 @@ export const createActions = (
   readMemory: (bank, row, col) => {
     const state = get();
     return state.memoryMatrix[bank]?.[row]?.[col]?.value ?? 0;
+  },
+
+  /**
+   * Sets refresh configuration (only when tick === 0).
+   *
+   * Requirements: 3.1-3.3, 3.10-3.13
+   * - Configuration can only be changed when simulation is not running (tick === 0)
+   * - Validates configuration before applying
+   * - Returns validation result with errors and warnings
+   */
+  setRefreshConfig: (config: RefreshConfig) => {
+    const state = get();
+
+    // Only allow configuration changes when tick === 0 (Requirements 3.1-3.3)
+    if (state.tick !== 0) {
+      return {
+        success: false,
+        errors: ["Configuration can only be changed when simulation is reset (tick = 0)"],
+        warnings: [],
+      };
+    }
+
+    // Validate configuration (Requirements 3.9, 19.1-19.14)
+    const validation = validateRefreshConfig(config);
+
+    if (!validation.isValid) {
+      return {
+        success: false,
+        errors: validation.errors,
+        warnings: validation.warnings,
+      };
+    }
+
+    // Apply valid configuration and create initial refresh state
+    const newRefreshState = createInitialRefreshState(config);
+
+    set({
+      refreshConfig: config,
+      refreshState: newRefreshState,
+    });
+
+    return {
+      success: true,
+      errors: [],
+      warnings: validation.warnings,
+    };
   },
 });

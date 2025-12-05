@@ -1,4 +1,5 @@
 import type { SimulationState } from "@/src/lib/types";
+import { DEFAULT_REFRESH_CONFIG, INITIAL_REFRESH_STATE } from "@/src/lib/types";
 import { DEFAULT_TIMING, INITIAL_HIDDEN_REFRESH } from "./constants";
 import { createInitialMemoryMatrix } from "./utils";
 
@@ -39,6 +40,9 @@ export const initialState: SimulationState = {
   hiddenRefresh: INITIAL_HIDDEN_REFRESH,
   refreshRowCounter: 0,
   totalRowsToRefresh: 16,
+  // NEW: Automated Refresh Configuration (Memory Controller managed)
+  refreshConfig: { ...DEFAULT_REFRESH_CONFIG },
+  refreshState: { ...INITIAL_REFRESH_STATE },
   timingConfig: DEFAULT_TIMING,
   currentWaitTicks: 0,
   burstLength: 4,
