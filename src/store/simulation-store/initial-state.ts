@@ -38,7 +38,7 @@ export const initialState: SimulationState = {
   refreshMode: "HIDDEN",
   hiddenRefresh: INITIAL_HIDDEN_REFRESH,
   refreshRowCounter: 0,
-  totalRowsToRefresh: 8,
+  totalRowsToRefresh: 16,
   timingConfig: DEFAULT_TIMING,
   currentWaitTicks: 0,
   burstLength: 4,

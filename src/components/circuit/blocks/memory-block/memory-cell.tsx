@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import { cn } from "@/src/lib/utils";
 import type { CellRenderProps } from "./types";
-import { DISPLAY_SIZE, CELL_SIZE } from "./constants";
+import { CELL_SIZE } from "./constants";
 
 const CIRCUIT_OFFSET = 3;
 
@@ -37,7 +37,7 @@ const getCellStroke = (state: CellState): string => {
   return "currentColor";
 };
 
-export function MemoryCell({
+const MemoryCellComponent = ({
   cell,
   rowIdx,
   colIdx,
@@ -46,12 +46,12 @@ export function MemoryCell({
   isHiddenRefreshing,
   currentRefreshRow,
   showCircuitView,
-}: Readonly<CellRenderProps>) {
+}: Readonly<CellRenderProps>) => {
   const isActiveCell = useMemo(
-    () => activeRow % DISPLAY_SIZE === rowIdx && activeCol % DISPLAY_SIZE === colIdx,
+    () => activeRow === rowIdx && activeCol === colIdx,
     [activeRow, activeCol, rowIdx, colIdx]
   );
-  const isActiveRowCell = useMemo(() => activeRow % DISPLAY_SIZE === rowIdx, [activeRow, rowIdx]);
+  const isActiveRowCell = useMemo(() => activeRow === rowIdx, [activeRow, rowIdx]);
   const isRefreshingRowCell = useMemo(
     () => isHiddenRefreshing && currentRefreshRow === rowIdx,
     [isHiddenRefreshing, currentRefreshRow, rowIdx]
@@ -111,4 +111,21 @@ export function MemoryCell({
       {circuitView}
     </g>
   );
-}
+};
+
+// Custom comparison function to prevent unnecessary re-renders
+const arePropsEqual = (prevProps: Readonly<CellRenderProps>, nextProps: Readonly<CellRenderProps>): boolean => {
+  // Only re-render if relevant props change
+  return (
+    prevProps.cell.charged === nextProps.cell.charged &&
+    prevProps.rowIdx === nextProps.rowIdx &&
+    prevProps.colIdx === nextProps.colIdx &&
+    prevProps.activeRow === nextProps.activeRow &&
+    prevProps.activeCol === nextProps.activeCol &&
+    prevProps.isHiddenRefreshing === nextProps.isHiddenRefreshing &&
+    prevProps.currentRefreshRow === nextProps.currentRefreshRow &&
+    prevProps.showCircuitView === nextProps.showCircuitView
+  );
+};
+
+export const MemoryCell = memo(MemoryCellComponent, arePropsEqual);

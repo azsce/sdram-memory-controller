@@ -26,7 +26,7 @@ export interface StateHandlers {
   handleWriteState: (state: SimulationState) => void;
   handleHiddenRefreshState: (state: SimulationState) => void;
   handleRefreshState: (state: SimulationState) => void;
-  writeMemory: (row: number, col: number, value: number) => void;
+  writeMemory: (bank: number, row: number, col: number, value: number) => void;
 }
 
 export const createStateHandlers = (
@@ -113,9 +113,10 @@ export const createStateHandlers = (
   handleWriteState: (state: SimulationState) => {
     if (state.currentWaitTicks > 0 || !state.pendingRequest) return;
 
+    const bank = state.currentAddress?.bank ?? 0;
     const row = state.currentAddress?.row ?? 0;
-    const col = state.columnAddressCounter % 32;
-    get().writeMemory(row % 32, col, state.pendingRequest.data ?? 0);
+    const col = state.columnAddressCounter & 0xF; // Wrap at 16 using bitwise AND
+    get().writeMemory(bank, row, col, state.pendingRequest.data ?? 0);
 
     if (state.burstCounter < state.burstLength - 1) {
       processBurstWrite(set, state);
@@ -141,7 +142,7 @@ export const createStateHandlers = (
     completeRefresh(set, state);
   },
 
-  writeMemory: (row, col, value) => {
-    updateMemoryCell(set, row, col, value);
+  writeMemory: (bank, row, col, value) => {
+    updateMemoryCell(set, bank, row, col, value);
   },
 });

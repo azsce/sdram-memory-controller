@@ -5,7 +5,14 @@ import type { BankState } from "@/src/lib/types";
 import { MEMORY_CONFIG } from "./constants";
 
 const ADDRESS_PRESETS = [
-  0x00000000, 0x00001000, 0x00002000, 0x00003000, 0x01000000, 0x01001000, 0x02000000, 0x03000000,
+  0x0000, // Bank 0, Row 0, Col 0
+  0x0100, // Bank 1, Row 0, Col 0
+  0x0200, // Bank 2, Row 0, Col 0
+  0x0300, // Bank 3, Row 0, Col 0
+  0x00F0, // Bank 0, Row 15, Col 0
+  0x000F, // Bank 0, Row 0, Col 15
+  0x03FF, // Bank 3, Row 15, Col 15 (max address)
+  0x0155, // Bank 1, Row 5, Col 5 (example)
 ];
 
 interface AddressSelectionSectionProps {
@@ -61,7 +68,10 @@ export function AddressSelectionSection({
           max={MEMORY_CONFIG.MAX_ROWS}
           value={selectedRow}
           onChange={e => {
-            onRowChange(Number(e.target.value));
+            const value = Number(e.target.value);
+            // Clamp to valid range
+            const clampedValue = Math.max(0, Math.min(value, MEMORY_CONFIG.MAX_ROWS));
+            onRowChange(clampedValue);
           }}
           className="flex-1 h-1.5 bg-muted rounded-lg appearance-none cursor-pointer"
         />
@@ -77,7 +87,10 @@ export function AddressSelectionSection({
           max={MEMORY_CONFIG.MAX_COLUMNS}
           value={selectedColumn}
           onChange={e => {
-            onColumnChange(Number(e.target.value));
+            const value = Number(e.target.value);
+            // Clamp to valid range
+            const clampedValue = Math.max(0, Math.min(value, MEMORY_CONFIG.MAX_COLUMNS));
+            onColumnChange(clampedValue);
           }}
           className="flex-1 h-1.5 bg-muted rounded-lg appearance-none cursor-pointer"
         />

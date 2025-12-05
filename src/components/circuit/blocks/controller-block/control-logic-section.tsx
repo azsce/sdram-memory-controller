@@ -19,7 +19,7 @@ export function ControlLogicSection({ activeComponents, showCircuitView, fsmStat
         width={130}
         height={35}
         label="REF_CNTR"
-        bits={12}
+        bits={4}
         isActive={activeComponents.includes("REFRESH_COUNTER")}
         showInternal={showCircuitView}
       />
@@ -30,7 +30,7 @@ export function ControlLogicSection({ activeComponents, showCircuitView, fsmStat
         width={130}
         height={35}
         label="COL_CNTR"
-        bits={10}
+        bits={4}
         isActive={activeComponents.includes("COLUMN_COUNTER")}
         showInternal={showCircuitView}
       />

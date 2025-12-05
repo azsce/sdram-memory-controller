@@ -43,8 +43,8 @@ export interface SimulationActions extends StateHandlers {
   setActiveComponents: (components: string[]) => void;
   setActiveWires: (wires: string[]) => void;
   advanceLifecycle: () => void;
-  readMemory: (row: number, col: number) => number;
-  writeMemory: (row: number, col: number, value: number) => void;
+  readMemory: (bank: number, row: number, col: number) => number;
+  writeMemory: (bank: number, row: number, col: number, value: number) => void;
   setRefreshMode: (mode: RefreshMode) => void;
   initiateHiddenRefresh: () => void;
   setTotalRowsToRefresh: (rows: number) => void;
@@ -300,8 +300,8 @@ export const createActions = (
     }
   },
 
-  readMemory: (row, col) => {
+  readMemory: (bank, row, col) => {
     const state = get();
-    return state.memoryMatrix[row]?.[col]?.value ?? 0;
+    return state.memoryMatrix[bank]?.[row]?.[col]?.value ?? 0;
   },
 });

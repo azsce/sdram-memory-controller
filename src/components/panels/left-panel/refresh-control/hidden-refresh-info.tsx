@@ -23,7 +23,7 @@ export function HiddenRefreshInfo({
           <input
             type="range"
             min="1"
-            max="32"
+            max="16"
             value={totalRowsToRefresh}
             onChange={e => {
               onTotalRowsChange(Number(e.target.value));

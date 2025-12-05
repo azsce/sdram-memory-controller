@@ -5,7 +5,8 @@ import { MemoryCell } from "./memory-cell";
 import { DISPLAY_SIZE, CELL_SIZE } from "./constants";
 
 interface MemoryArrayProps {
-  readonly memoryMatrix: ReadonlyArray<ReadonlyArray<{ readonly charged: boolean }>>;
+  readonly memoryMatrix: ReadonlyArray<ReadonlyArray<ReadonlyArray<{ readonly charged: boolean }>>>;
+  readonly activeBank: number;
   readonly activeRow: number;
   readonly activeCol: number;
   readonly isHiddenRefreshing: boolean;
@@ -15,13 +16,21 @@ interface MemoryArrayProps {
 
 const MemoryArrayComponent = ({
   memoryMatrix,
+  activeBank,
   activeRow,
   activeCol,
   isHiddenRefreshing,
   currentRefreshRow,
   showCircuitView,
 }: MemoryArrayProps) => {
-  const title = useMemo(() => <text className="fill-muted-foreground text-[9px]">Memory Cell Array</text>, []);
+  const title = useMemo(
+    () => (
+      <text className="fill-muted-foreground text-[9px]">
+        Bank {activeBank}, 16×16 Array
+      </text>
+    ),
+    [activeBank]
+  );
 
   const rowLabel = useMemo(
     () => (
@@ -46,13 +55,15 @@ const MemoryArrayComponent = ({
     []
   );
 
+  const bankMemory = memoryMatrix[activeBank] || [];
+
   return (
     <g transform="translate(70, 60)">
       {title}
       <g transform="translate(0, 12)">
-        {memoryMatrix.slice(0, DISPLAY_SIZE).map((row, rowIdx) => (
+        {bankMemory.map((row, rowIdx) => (
           <g key={rowIdx}>
-            {row.slice(0, DISPLAY_SIZE).map((cell, colIdx) => (
+            {row.map((cell, colIdx) => (
               <MemoryCell
                 key={`${String(rowIdx)}-${String(colIdx)}`}
                 cell={cell}

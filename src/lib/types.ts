@@ -43,9 +43,9 @@ export type WriteLifecycleStep =
 // Address decomposition
 export interface DecomposedAddress {
   bank: number; // 2 bits (0-3)
-  row: number; // 12 bits (0-4095)
-  column: number; // 10 bits (0-1023)
-  fullAddress: number; // 32-bit linear address
+  row: number; // 4 bits (0-15)
+  column: number; // 4 bits (0-15)
+  fullAddress: number; // 16-bit linear address (10 significant bits)
 }
 
 // Control Signals
@@ -75,8 +75,9 @@ export interface BankState {
 
 // Memory Cell
 export interface MemoryCell {
-  row: number;
-  column: number;
+  bank: number; // 0-3
+  row: number; // 0-15
+  column: number; // 0-15
   value: number; // 0-255 for 8-bit data
   charged: boolean; // Capacitor state
 }
@@ -158,8 +159,8 @@ export interface SimulationState {
   // Memory Banks
   banks: BankState[];
 
-  // Memory Matrix (simplified 32x32 for visualization)
-  memoryMatrix: MemoryCell[][];
+  // Memory Matrix (4 banks × 16 rows × 16 columns)
+  memoryMatrix: MemoryCell[][][];
 
   // Refresh
   refreshCounter: number;

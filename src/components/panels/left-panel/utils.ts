@@ -26,10 +26,11 @@ export function generateRandomByte(): number {
 }
 
 /**
- * Generates a random 32-bit address
+ * Generates a random address within valid range (0-1023)
  */
 export function generateRandomAddress(): number {
-  return Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]);
+  // Generate random value and mask to 10 bits (0x3FF = 1023)
+  return crypto.getRandomValues(new Uint16Array(1))[0] & 0x3FF;
 }
 
 /**

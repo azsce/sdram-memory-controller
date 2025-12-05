@@ -202,9 +202,22 @@ export const processHiddenRefreshCycle = (
   const isRasLow = state.controlSignals.RAS_N === 0;
 
   if (!isRasLow) {
-    const currentRow = refreshRowCounter % 32;
-    const newMatrix = [...memoryMatrix];
-    newMatrix[currentRow] = newMatrix[currentRow].map(cell => ({ ...cell, charged: true }));
+    // Wrap refresh counter at 16 (use & 0xF)
+    const currentRow = refreshRowCounter & 0xF;
+    const currentBank = state.currentAddress?.bank ?? 0;
+    
+    // Access correct bank's memory and recharge all cells in target row
+    const newMatrix = memoryMatrix.map((bank, bankIdx) => {
+      if (bankIdx === currentBank) {
+        return bank.map((row, rowIdx) => {
+          if (rowIdx === currentRow) {
+            return row.map(cell => ({ ...cell, charged: true }));
+          }
+          return row;
+        });
+      }
+      return bank;
+    });
 
     set({
       controlSignals: { RAS_N: 0, CAS_N: 0, WE_N: 1, CS_N: 0 },
@@ -213,10 +226,11 @@ export const processHiddenRefreshCycle = (
       activeComponents: ["REFRESH_COUNTER", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"],
     });
   } else {
+    // Update refresh counter modulo 16 (use & 0xF)
     set({
       controlSignals: { RAS_N: 1, CAS_N: 0, WE_N: 1, CS_N: 0 },
       currentWaitTicks: 1,
-      refreshRowCounter: (refreshRowCounter + 1) % 4096,
+      refreshRowCounter: (refreshRowCounter + 1) & 0xF,
       hiddenRefresh: {
         ...hiddenRefresh,
         cyclesRemaining: hiddenRefresh.cyclesRemaining - 1,
@@ -327,23 +341,57 @@ export const completeRefresh = (set: (partial: Partial<SimulationState>) => void
 
 export const updateMemoryCell = (
   set: (partial: Partial<SimulationState> | ((state: SimulationState) => Partial<SimulationState>)) => void,
+  bank: number,
   row: number,
   col: number,
   value: number
 ) => {
   set(state => {
-    const newMatrix = [...state.memoryMatrix];
-    if (newMatrix[row] && newMatrix[row][col]) {
-      newMatrix[row] = [...newMatrix[row]];
-      newMatrix[row][col] = { ...newMatrix[row][col], value, charged: true };
+    // Validate bank, row, column ranges
+    if (!isValidMemoryAddress(bank, row, col)) {
+      return {}; // Invalid address, no change
     }
+    
+    const newMatrix = [...state.memoryMatrix];
+    
+    // Create shallow copies for immutability (3D array indexing)
+    newMatrix[bank] = [...newMatrix[bank]];
+    newMatrix[bank][row] = [...newMatrix[bank][row]];
+    newMatrix[bank][row][col] = {
+      ...newMatrix[bank][row][col],
+      value: value & 0xFF, // Ensure 8-bit value masking
+      charged: true, // Set charged state to true on write
+    };
+    
     return { memoryMatrix: newMatrix };
   });
 };
 
+const isValidBankIndex = (bank: number): boolean => bank >= 0 && bank <= 3;
+const isValidRowIndex = (row: number): boolean => row >= 0 && row <= 15;
+const isValidColIndex = (col: number): boolean => col >= 0 && col <= 15;
+
+const isValidMemoryAddress = (bank: number, row: number, col: number): boolean => {
+  return isValidBankIndex(bank) && isValidRowIndex(row) && isValidColIndex(col);
+};
+
 export const readMemoryData = (state: SimulationState): number => {
   const { memoryMatrix, columnAddressCounter, currentAddress } = state;
-  const row = currentAddress?.row ?? 0;
-  const col = columnAddressCounter % 32;
-  return memoryMatrix[row % 32]?.[col]?.value ?? 0;
+  
+  // Handle null/invalid addresses gracefully
+  if (!currentAddress) {
+    return 0;
+  }
+  
+  const bank = currentAddress.bank;
+  const row = currentAddress.row;
+  const col = columnAddressCounter & 0xF; // Wrap at 16 using bitwise AND (for burst mode)
+  
+  // Validate indices
+  if (!isValidMemoryAddress(bank, row, col)) {
+    return 0;
+  }
+  
+  // Direct indexing: memoryMatrix[bank][row][col]
+  return memoryMatrix[bank]?.[row]?.[col]?.value ?? 0;
 };

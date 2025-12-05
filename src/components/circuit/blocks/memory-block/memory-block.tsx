@@ -18,7 +18,6 @@ import { MemoryArray } from "./memory-array";
 import { SenseAmplifiers } from "./sense-amplifiers";
 import { ColumnDecoder } from "./column-decoder";
 import { DataRegisters } from "./data-registers";
-import { DISPLAY_SIZE } from "./constants";
 
 interface SenseAmpConfig {
   readonly fill: string;
@@ -111,7 +110,7 @@ const useMemoryState = (
   const senseAmpState = useMemo(() => banks[activeBank]?.activeRow !== null, [banks, activeBank]);
   const rowBufferData = useMemo(() => banks[activeBank]?.activeRow, [banks, activeBank]);
   const isHiddenRefreshing = useMemo(() => fsmState === "HIDDEN_REFRESH", [fsmState]);
-  const currentRefreshRow = useMemo(() => refreshRowCounter % DISPLAY_SIZE, [refreshRowCounter]);
+  const currentRefreshRow = useMemo(() => refreshRowCounter & 0xF, [refreshRowCounter]);
 
   return {
     activeRow,
@@ -132,7 +131,8 @@ interface MemoryBlockContentProps {
   readonly isActive: boolean;
   readonly isHiddenRefreshing: boolean;
   readonly banks: ReadonlyArray<{ readonly activeRow: number | null }>;
-  readonly memoryMatrix: ReadonlyArray<ReadonlyArray<{ readonly charged: boolean }>>;
+  readonly memoryMatrix: ReadonlyArray<ReadonlyArray<ReadonlyArray<{ readonly charged: boolean }>>>;
+  readonly activeBank: number;
   readonly activeRow: number;
   readonly activeCol: number;
   readonly currentRefreshRow: number;
@@ -154,6 +154,7 @@ const MemoryBlockContent = ({
   isHiddenRefreshing,
   banks,
   memoryMatrix,
+  activeBank,
   activeRow,
   activeCol,
   currentRefreshRow,
@@ -217,6 +218,7 @@ const MemoryBlockContent = ({
 
       <MemoryArray
         memoryMatrix={memoryMatrix}
+        activeBank={activeBank}
         activeRow={activeRow}
         activeCol={activeCol}
         isHiddenRefreshing={isHiddenRefreshing}
@@ -324,6 +326,7 @@ export function MemoryBlock({
         isHiddenRefreshing={memoryState.isHiddenRefreshing}
         banks={banks}
         memoryMatrix={memoryMatrix}
+        activeBank={memoryState.activeBank}
         activeRow={memoryState.activeRow}
         activeCol={memoryState.activeCol}
         currentRefreshRow={memoryState.currentRefreshRow}

@@ -2,7 +2,6 @@
 
 import { memo, useMemo } from "react";
 import type React from "react";
-import { DISPLAY_SIZE } from "./constants";
 
 const ROW_DECODER_WIDTH = 50;
 const ROW_DECODER_HEIGHT = 300;
@@ -51,6 +50,34 @@ const getLineState = (isActiveWL: boolean, isRefreshingRow: boolean): LineState 
   };
 };
 
+interface WordLineProps {
+  readonly index: number;
+  readonly activeRow: number;
+  readonly isHiddenRefreshing: boolean;
+  readonly currentRefreshRow: number;
+}
+
+const WordLine = memo(({ index, activeRow, isHiddenRefreshing, currentRefreshRow }: WordLineProps) => {
+  const rowPair = index * 2;
+  const isActiveWL = activeRow === rowPair || activeRow === rowPair + 1;
+  const isRefreshingRow =
+    isHiddenRefreshing && (currentRefreshRow === rowPair || currentRefreshRow === rowPair + 1);
+  const lineState = getLineState(isActiveWL, isRefreshingRow);
+
+  return (
+    <line
+      x1={ROW_DECODER_WIDTH}
+      y1={20 + index * 35}
+      x2={70}
+      y2={20 + index * 35}
+      stroke={lineState.stroke}
+      strokeWidth={lineState.strokeWidth}
+      strokeOpacity={lineState.strokeOpacity}
+      className={lineState.shouldAnimate ? "animate-pulse" : ""}
+    />
+  );
+});
+
 const RowDecoderComponent = ({
   isActive,
   activeRow,
@@ -87,7 +114,7 @@ const RowDecoderComponent = ({
         className="fill-foreground text-[9px] font-medium"
         transform={`rotate(-90, ${String(ROW_DECODER_WIDTH / 2)}, ${String(ROW_DECODER_HEIGHT / 2)})`}
       >
-        Row Decoder (12→4096)
+        Row Decoder (4→16)
       </text>
     ),
     []
@@ -95,25 +122,15 @@ const RowDecoderComponent = ({
 
   const lines = useMemo(
     () =>
-      Array.from({ length: WORD_LINES_COUNT }).map((_, i) => {
-        const isActiveWL = activeRow % DISPLAY_SIZE === i * 2;
-        const isRefreshingRow = isHiddenRefreshing && currentRefreshRow === i * 2;
-        const lineState = getLineState(isActiveWL, isRefreshingRow);
-
-        return (
-          <line
-            key={i}
-            x1={ROW_DECODER_WIDTH}
-            y1={20 + i * 35}
-            x2={70}
-            y2={20 + i * 35}
-            stroke={lineState.stroke}
-            strokeWidth={lineState.strokeWidth}
-            strokeOpacity={lineState.strokeOpacity}
-            className={lineState.shouldAnimate ? "animate-pulse" : ""}
-          />
-        );
-      }),
+      Array.from({ length: WORD_LINES_COUNT }).map((_, i) => (
+        <WordLine
+          key={i}
+          index={i}
+          activeRow={activeRow}
+          isHiddenRefreshing={isHiddenRefreshing}
+          currentRefreshRow={currentRefreshRow}
+        />
+      )),
     [activeRow, isHiddenRefreshing, currentRefreshRow]
   );
 
