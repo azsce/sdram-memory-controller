@@ -4,9 +4,13 @@ import * as React from "react";
 
 import { cn } from "@/src/lib/utils";
 
+// Common class pattern for cells with checkbox handling
+const checkboxCellClassName = "[&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]";
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
+      {/* eslint-disable-next-line sonarjs/table-header */}
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );
@@ -40,31 +44,33 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return (
+const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
+  ({ className, ...props }, ref) => (
     <th
+      ref={ref}
       data-slot="table-head"
       className={cn(
-        "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap",
+        checkboxCellClassName,
         className
       )}
       {...props}
     />
-  );
-}
+  )
+);
+TableHead.displayName = "TableHead";
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return (
+const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
+  ({ className, ...props }, ref) => (
     <td
+      ref={ref}
       data-slot="table-cell"
-      className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
-        className
-      )}
+      className={cn("p-2 align-middle whitespace-nowrap", checkboxCellClassName, className)}
       {...props}
     />
-  );
-}
+  )
+);
+TableCell.displayName = "TableCell";
 
 function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
   return (

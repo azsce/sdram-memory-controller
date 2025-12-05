@@ -1,0 +1,15 @@
+export type Step =
+  | "ROW_MUX"
+  | "REQ_GEN"
+  | "ADDR_LATCH"
+  | "RAS_ASSERT"
+  | "CELL_ACCESS"
+  | "SENSE_AMP"
+  | "COL_LOAD"
+  | "CAS_ASSERT"
+  | "DATA_LATCH"
+  | "BUS_DRIVE"
+  | "WE_ASSERT"
+  | "COL_GATE"
+  | "OVERWRITE"
+  | "CELL_CHARGE";

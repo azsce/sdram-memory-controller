@@ -291,26 +291,33 @@ function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key:
     return undefined;
   }
 
-  const payloadPayload =
-    "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
-      ? payload.payload
-      : undefined;
+  const configLabelKey = extractConfigLabelKey(payload, key);
+  return configLabelKey in config ? config[configLabelKey] : (config[key] ?? undefined);
+}
 
-  let configLabelKey: string = key;
+function extractConfigLabelKey(payload: object, key: string): string {
+  const directValue = getStringValueFromObject(payload, key);
+  if (directValue) return directValue;
 
-  if (key in payload) {
-    const payloadValue = payload[key as keyof typeof payload];
-    if (typeof payloadValue === "string") {
-      configLabelKey = payloadValue;
-    }
-  } else if (payloadPayload && key in payloadPayload) {
-    const payloadPayloadValue = payloadPayload[key as keyof typeof payloadPayload];
-    if (typeof payloadPayloadValue === "string") {
-      configLabelKey = payloadPayloadValue;
-    }
+  const nestedPayload = extractNestedPayload(payload);
+  if (nestedPayload) {
+    const nestedValue = getStringValueFromObject(nestedPayload, key);
+    if (nestedValue) return nestedValue;
   }
 
-  return configLabelKey in config ? config[configLabelKey] : (config[key] ?? undefined);
+  return key;
+}
+
+function extractNestedPayload(payload: object): object | undefined {
+  if (!("payload" in payload)) return undefined;
+  const nested = payload.payload;
+  return typeof nested === "object" && nested !== null ? nested : undefined;
+}
+
+function getStringValueFromObject(obj: object, key: string): string | undefined {
+  if (!(key in obj)) return undefined;
+  const value = obj[key as keyof typeof obj];
+  return typeof value === "string" ? value : undefined;
 }
 
 export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, ChartStyle };

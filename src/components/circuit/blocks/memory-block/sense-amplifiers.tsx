@@ -24,6 +24,12 @@ interface SenseAmplifiersProps {
   readonly onComponentClick?: (componentId: string, e: React.MouseEvent) => void;
 }
 
+const isBufferActive = (isHiddenRefreshing: boolean, senseAmpState: boolean): boolean =>
+  isHiddenRefreshing || senseAmpState;
+
+const shouldShowIndicator = (senseAmpState: boolean, isHiddenRefreshing: boolean, isActive: boolean): boolean =>
+  (senseAmpState || isHiddenRefreshing) && isActive;
+
 const SenseAmplifiersComponent = ({
   isActive,
   fill,
@@ -40,6 +46,9 @@ const SenseAmplifiersComponent = ({
 }: SenseAmplifiersProps) => {
   const width = DISPLAY_SIZE * CELL_SIZE;
 
+  const bufferActive = isBufferActive(isHiddenRefreshing, senseAmpState);
+  const showIndicator = shouldShowIndicator(senseAmpState, isHiddenRefreshing, isActive);
+
   const background = useMemo(
     () => (
       <rect
@@ -51,12 +60,12 @@ const SenseAmplifiersComponent = ({
         fill={fill}
         fillOpacity={fillOpacity}
         stroke={stroke}
-        strokeWidth={isHiddenRefreshing || senseAmpState ? 2 : 1}
+        strokeWidth={bufferActive ? 2 : 1}
         strokeOpacity={0.5}
         className={cn("transition-all duration-300", isHiddenRefreshing && "animate-pulse")}
       />
     ),
-    [width, fill, fillOpacity, stroke, isHiddenRefreshing, senseAmpState]
+    [width, fill, fillOpacity, stroke, bufferActive, isHiddenRefreshing]
   );
 
   const title = useMemo(
@@ -76,19 +85,16 @@ const SenseAmplifiersComponent = ({
         width={BUFFER_WIDTH}
         height={BUFFER_HEIGHT}
         rx={3}
-        fill={isHiddenRefreshing || senseAmpState ? "#8b5cf6" : "currentColor"}
+        fill={bufferActive ? "#8b5cf6" : "currentColor"}
         fillOpacity={fillOpacity}
       />
     ),
-    [isHiddenRefreshing, senseAmpState, fillOpacity]
+    [bufferActive, fillOpacity]
   );
 
   const indicator = useMemo(
-    () =>
-      (senseAmpState || isHiddenRefreshing) && isActive ? (
-        <circle cx={8} cy={8} r={3} fill="#8b5cf6" className="animate-pulse" />
-      ) : null,
-    [senseAmpState, isHiddenRefreshing, isActive]
+    () => (showIndicator ? <circle cx={8} cy={8} r={3} fill="#8b5cf6" className="animate-pulse" /> : null),
+    [showIndicator]
   );
 
   const casRasLabel = useMemo(

@@ -7,6 +7,36 @@ import { DISPLAY_SIZE, CELL_SIZE } from "./constants";
 
 const CIRCUIT_OFFSET = 3;
 
+interface CellState {
+  readonly isActiveCell: boolean;
+  readonly isRefreshingRowCell: boolean;
+  readonly isActiveRowCell: boolean;
+  readonly isCharged: boolean;
+}
+
+const getCellFill = (state: CellState): string => {
+  if (state.isActiveCell) return "#22c55e";
+  if (state.isRefreshingRowCell) return "#8b5cf6";
+  if (state.isActiveRowCell) return "#3b82f6";
+  if (state.isCharged) return "#f97316";
+  return "currentColor";
+};
+
+const getCellFillOpacity = (state: CellState): number => {
+  if (state.isActiveCell) return 0.5;
+  if (state.isRefreshingRowCell) return 0.4;
+  if (state.isActiveRowCell) return 0.2;
+  if (state.isCharged) return 0.3;
+  return 0.1;
+};
+
+const getCellStroke = (state: CellState): string => {
+  if (state.isActiveCell) return "#22c55e";
+  if (state.isRefreshingRowCell) return "#8b5cf6";
+  if (state.isActiveRowCell) return "#3b82f6";
+  return "currentColor";
+};
+
 export function MemoryCell({
   cell,
   rowIdx,
@@ -27,28 +57,19 @@ export function MemoryCell({
     [isHiddenRefreshing, currentRefreshRow, rowIdx]
   );
 
-  const cellFill = useMemo(() => {
-    if (isActiveCell) return "#22c55e";
-    if (isRefreshingRowCell) return "#8b5cf6";
-    if (isActiveRowCell) return "#3b82f6";
-    if (cell.charged) return "#f97316";
-    return "currentColor";
-  }, [isActiveCell, isRefreshingRowCell, isActiveRowCell, cell.charged]);
+  const cellState: CellState = useMemo(
+    () => ({
+      isActiveCell,
+      isRefreshingRowCell,
+      isActiveRowCell,
+      isCharged: cell.charged,
+    }),
+    [isActiveCell, isRefreshingRowCell, isActiveRowCell, cell.charged]
+  );
 
-  const cellFillOpacity = useMemo(() => {
-    if (isActiveCell) return 0.5;
-    if (isRefreshingRowCell) return 0.4;
-    if (isActiveRowCell) return 0.2;
-    if (cell.charged) return 0.3;
-    return 0.1;
-  }, [isActiveCell, isRefreshingRowCell, isActiveRowCell, cell.charged]);
-
-  const cellStroke = useMemo(() => {
-    if (isActiveCell) return "#22c55e";
-    if (isRefreshingRowCell) return "#8b5cf6";
-    if (isActiveRowCell) return "#3b82f6";
-    return "currentColor";
-  }, [isActiveCell, isRefreshingRowCell, isActiveRowCell]);
+  const cellFill = useMemo(() => getCellFill(cellState), [cellState]);
+  const cellFillOpacity = useMemo(() => getCellFillOpacity(cellState), [cellState]);
+  const cellStroke = useMemo(() => getCellStroke(cellState), [cellState]);
 
   const xPos = useMemo(() => colIdx * CELL_SIZE, [colIdx]);
   const yPos = useMemo(() => rowIdx * CELL_SIZE, [rowIdx]);

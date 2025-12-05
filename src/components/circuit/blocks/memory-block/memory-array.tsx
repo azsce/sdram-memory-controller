@@ -5,7 +5,7 @@ import { MemoryCell } from "./memory-cell";
 import { DISPLAY_SIZE, CELL_SIZE } from "./constants";
 
 interface MemoryArrayProps {
-  readonly memoryMatrix: Array<Array<{ charged: boolean }>>;
+  readonly memoryMatrix: ReadonlyArray<ReadonlyArray<{ readonly charged: boolean }>>;
   readonly activeRow: number;
   readonly activeCol: number;
   readonly isHiddenRefreshing: boolean;

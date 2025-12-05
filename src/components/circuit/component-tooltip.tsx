@@ -10,6 +10,18 @@ interface ComponentTooltipProps {
   readonly onClose: () => void;
 }
 
+const getStateForFSM = (fsmState: string) => fsmState;
+
+const getStateForSenseAmps = (banks: Array<{ activeRow: number | null }>, currentAddress: { bank: number } | null) => {
+  const activeBank = currentAddress?.bank ?? 0;
+  const row = banks[activeBank]?.activeRow;
+  return row !== null ? `Row ${row.toString()} Latched` : "Empty";
+};
+
+const getStateForCPU = (currentAddress: unknown) => (currentAddress ? "Active" : "Idle");
+
+const getDefaultState = (fsmState: string) => (fsmState === "IDLE" ? "Idle" : "Active");
+
 export function ComponentTooltip({ componentId, x, y, onClose }: ComponentTooltipProps) {
   const { fsmState, banks, currentAddress } = useSimulationStore();
   const info = COMPONENT_INFO[componentId];
@@ -20,19 +32,10 @@ export function ComponentTooltip({ componentId, x, y, onClose }: ComponentToolti
   }
 
   const getComponentState = () => {
-    switch (componentId) {
-      case "FSM":
-        return fsmState;
-      case "SENSE_AMPS": {
-        const activeBank = currentAddress?.bank ?? 0;
-        const row = banks[activeBank]?.activeRow;
-        return row !== null ? `Row ${row.toString()} Latched` : "Empty";
-      }
-      case "CPU":
-        return currentAddress ? "Active" : "Idle";
-      default:
-        return fsmState === "IDLE" ? "Idle" : "Active";
-    }
+    if (componentId === "FSM") return getStateForFSM(fsmState);
+    if (componentId === "SENSE_AMPS") return getStateForSenseAmps(banks, currentAddress);
+    if (componentId === "CPU") return getStateForCPU(currentAddress);
+    return getDefaultState(fsmState);
   };
 
   return (

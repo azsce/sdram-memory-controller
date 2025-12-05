@@ -174,9 +174,9 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>;
 }): React.ReactElement | null {
-  const content = useMemo((): React.ReactNode => {
+  const content = useMemo(() => {
     if (children) {
-      return children;
+      return <>{children}</>;
     }
 
     if (!errors) {
@@ -184,7 +184,7 @@ function FieldError({
     }
 
     if (errors.length === 1 && errors[0]?.message) {
-      return errors[0].message;
+      return <>{errors[0].message}</>;
     }
 
     return (

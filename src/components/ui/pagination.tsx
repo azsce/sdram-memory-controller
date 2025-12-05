@@ -46,33 +46,38 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
   );
 }
 
-function PaginationPrevious({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
-  return (
-    <PaginationLink
-      aria-label="Go to previous page"
-      size="default"
-      className={cn("gap-1 px-2.5 sm:pl-2.5", className)}
-      {...props}
-    >
-      <ChevronLeftIcon />
-      <span className="hidden sm:block">Previous</span>
-    </PaginationLink>
-  );
+function createNavigationButton(direction: "previous" | "next") {
+  const config = {
+    previous: {
+      label: "Go to previous page",
+      text: "Previous",
+      icon: ChevronLeftIcon,
+      className: "gap-1 px-2.5 sm:pl-2.5",
+      iconPosition: "before" as const,
+    },
+    next: {
+      label: "Go to next page",
+      text: "Next",
+      icon: ChevronRightIcon,
+      className: "gap-1 px-2.5 sm:pr-2.5",
+      iconPosition: "after" as const,
+    },
+  }[direction];
+
+  return function NavigationButton({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
+    const Icon = config.icon;
+    return (
+      <PaginationLink aria-label={config.label} size="default" className={cn(config.className, className)} {...props}>
+        {config.iconPosition === "before" && <Icon />}
+        <span className="hidden sm:block">{config.text}</span>
+        {config.iconPosition === "after" && <Icon />}
+      </PaginationLink>
+    );
+  };
 }
 
-function PaginationNext({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
-  return (
-    <PaginationLink
-      aria-label="Go to next page"
-      size="default"
-      className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
-      {...props}
-    >
-      <span className="hidden sm:block">Next</span>
-      <ChevronRightIcon />
-    </PaginationLink>
-  );
-}
+const PaginationPrevious = createNavigationButton("previous");
+const PaginationNext = createNavigationButton("next");
 
 function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {
   return (

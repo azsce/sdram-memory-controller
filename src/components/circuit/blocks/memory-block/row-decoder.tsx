@@ -19,6 +19,38 @@ interface RowDecoderProps {
   readonly onComponentClick?: (componentId: string, e: React.MouseEvent) => void;
 }
 
+interface LineState {
+  readonly stroke: string;
+  readonly strokeWidth: number;
+  readonly strokeOpacity: number;
+  readonly shouldAnimate: boolean;
+}
+
+const getLineState = (isActiveWL: boolean, isRefreshingRow: boolean): LineState => {
+  if (isRefreshingRow) {
+    return {
+      stroke: "#8b5cf6",
+      strokeWidth: 2,
+      strokeOpacity: 1,
+      shouldAnimate: true,
+    };
+  }
+  if (isActiveWL) {
+    return {
+      stroke: "#ef4444",
+      strokeWidth: 2,
+      strokeOpacity: 1,
+      shouldAnimate: false,
+    };
+  }
+  return {
+    stroke: "currentColor",
+    strokeWidth: 1,
+    strokeOpacity: 0.3,
+    shouldAnimate: false,
+  };
+};
+
 const RowDecoderComponent = ({
   isActive,
   activeRow,
@@ -66,12 +98,8 @@ const RowDecoderComponent = ({
       Array.from({ length: WORD_LINES_COUNT }).map((_, i) => {
         const isActiveWL = activeRow % DISPLAY_SIZE === i * 2;
         const isRefreshingRow = isHiddenRefreshing && currentRefreshRow === i * 2;
-        let lineStroke = "currentColor";
-        if (isRefreshingRow) {
-          lineStroke = "#8b5cf6";
-        } else if (isActiveWL) {
-          lineStroke = "#ef4444";
-        }
+        const lineState = getLineState(isActiveWL, isRefreshingRow);
+
         return (
           <line
             key={i}
@@ -79,10 +107,10 @@ const RowDecoderComponent = ({
             y1={20 + i * 35}
             x2={70}
             y2={20 + i * 35}
-            stroke={lineStroke}
-            strokeWidth={isRefreshingRow || isActiveWL ? 2 : 1}
-            strokeOpacity={isRefreshingRow || isActiveWL ? 1 : 0.3}
-            className={isRefreshingRow ? "animate-pulse" : ""}
+            stroke={lineState.stroke}
+            strokeWidth={lineState.strokeWidth}
+            strokeOpacity={lineState.strokeOpacity}
+            className={lineState.shouldAnimate ? "animate-pulse" : ""}
           />
         );
       }),
