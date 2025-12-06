@@ -2,6 +2,11 @@ import { CPUBlock } from "@/src/components/circuit/blocks/cpu-block";
 import type { RegisterIndex } from "@/src/components/circuit/blocks/cpu-block/types";
 import type { CPUState, CPURegisters } from "@/src/lib/types";
 
+interface BurstProgress {
+  readonly current: number;
+  readonly total: number;
+}
+
 interface CPUZoneProps {
   readonly isActive: boolean;
   readonly cpuState: CPUState;
@@ -11,6 +16,8 @@ interface CPUZoneProps {
   readonly highlightedRegisterIndex?: RegisterIndex | null;
   readonly isRegisterClearing?: boolean;
   readonly previousRegisterValues?: CPURegisters | null;
+  /** Burst read progress for indicator (Requirements 25.14) */
+  readonly burstProgress?: BurstProgress;
   readonly onMouseEnter: (e: React.MouseEvent<SVGGElement>) => void;
   readonly onMouseLeave: () => void;
   readonly onClick: (e: React.MouseEvent<SVGGElement>) => void;
@@ -26,6 +33,7 @@ export function CPUZone({
   highlightedRegisterIndex,
   isRegisterClearing,
   previousRegisterValues,
+  burstProgress,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -49,6 +57,7 @@ export function CPUZone({
         highlightedRegisterIndex={highlightedRegisterIndex}
         isRegisterClearing={isRegisterClearing}
         previousRegisterValues={previousRegisterValues}
+        burstProgress={burstProgress}
       />
     </g>
   );

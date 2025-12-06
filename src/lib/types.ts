@@ -199,8 +199,9 @@ export function validateBurstRead(
   };
 }
 
-// Refresh Mode Types (Legacy - to be deprecated)
-export type RefreshMode = "AUTO" | "HIDDEN" | "SELF";
+// Note: Legacy RefreshMode type has been removed.
+// Refresh is now managed by RefreshConfig.triggerMethod (RAS_ONLY | CBR | HIDDEN)
+// and RefreshConfig.scheduleMethod (BURST | DISTRIBUTED)
 
 // ============================================================================
 // NEW REFRESH AUTOMATION TYPES
@@ -281,11 +282,17 @@ export interface RefreshState {
   /** Total refresh operations completed (for statistics) */
   totalRefreshesCompleted: number;
 
-  /** Count of refreshes that were delayed by operations */
+  /** Count of refreshes that were delayed by operations (Requirements 23.6) */
   delayedRefreshCount: number;
 
-  /** Maximum delay observed in ticks */
+  /** Maximum delay observed in ticks (Requirements 23.8) */
   maxDelayObserved: number;
+
+  /** Total delay accumulated in ticks for average calculation (Requirements 23.7) */
+  totalDelayTicks: number;
+
+  /** Last delay observed in ticks for logging (Requirements 23.2) */
+  lastDelayTicks: number;
 
   /** Rows completed in current burst (for BURST schedule) */
   burstRowsCompleted: number;
@@ -322,6 +329,8 @@ export const INITIAL_REFRESH_STATE: RefreshState = {
   totalRefreshesCompleted: 0,
   delayedRefreshCount: 0,
   maxDelayObserved: 0,
+  totalDelayTicks: 0, // Requirements 23.7
+  lastDelayTicks: 0, // Requirements 23.2
   burstRowsCompleted: 0,
   burstTotalRows: 64, // 4 banks × 16 rows
 };
@@ -392,17 +401,16 @@ export interface SimulationState {
   // Memory Matrix (4 banks × 16 rows × 16 columns)
   memoryMatrix: MemoryCell[][][];
 
-  // Legacy Refresh (to be deprecated)
+  // Legacy Refresh (kept for backward compatibility with hidden refresh state handler)
   refreshCounter: number;
   refreshInterval: number; // In ticks
   isRefreshing: boolean;
   nextRefreshTick: number;
-  refreshMode: RefreshMode;
   hiddenRefresh: HiddenRefreshState;
   refreshRowCounter: number; // Current row being refreshed
-  totalRowsToRefresh: number; // Total rows needing refresh per cycle
 
-  // NEW: Automated Refresh Configuration (Memory Controller managed)
+  // Automated Refresh Configuration (Memory Controller managed)
+  // All refresh is now managed by the Memory Controller using these configurations
   refreshConfig: RefreshConfig;
   refreshState: RefreshState;
 

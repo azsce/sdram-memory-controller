@@ -1,5 +1,6 @@
 import type { SimulationState, ReadLifecycleStep, WriteLifecycleStep, CPURegisters, DataBusAnimationState } from "@/src/lib/types";
 import { INITIAL_DATA_BUS_ANIMATION } from "@/src/lib/types";
+import { TOTAL_ROWS } from "./refresh-config";
 
 export interface TransitionToHiddenRefreshOptions {
   priorReadDataValid: boolean;
@@ -22,10 +23,12 @@ export interface TransitionToIdleOptions {
 
 export const transitionToHiddenRefresh = (
   set: (partial: Partial<SimulationState>) => void,
-  state: SimulationState,
+  _state: SimulationState,
   options: TransitionToHiddenRefreshOptions
 ) => {
   // Phase 1: CAS_HOLD - CAS stays LOW (data valid), preparing refresh (Requirements 12.4)
+  // Note: cyclesRemaining now uses TOTAL_ROWS constant (64 rows = 4 banks × 16 rows)
+  // instead of the deprecated totalRowsToRefresh state property
   set({
     fsmState: "HIDDEN_REFRESH",
     cpuState: "BUSY",
@@ -38,7 +41,7 @@ export const transitionToHiddenRefresh = (
     isRefreshing: true,
     hiddenRefresh: {
       isActive: true,
-      cyclesRemaining: state.totalRowsToRefresh,
+      cyclesRemaining: TOTAL_ROWS,
       rowsRefreshed: 0,
       priorReadDataValid: options.priorReadDataValid,
       priorReadData: options.priorReadData,
@@ -75,17 +78,18 @@ export const transitionToIdle = (
   });
 };
 
+/**
+ * Handles refresh in stepToNextEvent.
+ * Note: Refresh is now fully automated by the Memory Controller.
+ * This function simply advances the tick to let the controller handle refresh.
+ */
 export const handleRefreshInStepToNextEvent = (
-  actions: { initiateHiddenRefresh: () => void; advanceTick: () => void },
-  state: { refreshMode: string }
+  actions: { advanceTick: () => void },
+  _state: { refreshConfig: { triggerMethod: string } }
 ) => {
-  if (state.refreshMode === "HIDDEN") {
-    actions.initiateHiddenRefresh();
-    return;
-  }
-  if (state.refreshMode === "AUTO") {
-    actions.advanceTick();
-  }
+  // All refresh is now managed automatically by the Memory Controller
+  // Simply advance the tick to let processRefreshTick handle it
+  actions.advanceTick();
 };
 
 export const advanceUntilStateChange = (
@@ -230,11 +234,22 @@ export const processHiddenRefreshCycle = (
     });
 
     // Hidden refresh: RAS cycles while CAS stays LOW (data valid)
+    // Update both legacy and new refresh state for consistency
     set({
       controlSignals: { RAS_N: 0, CAS_N: 0, WE_N: 1, CS_N: 0 },
       currentWaitTicks: 1,
       memoryMatrix: newMatrix,
       activeComponents: ["DATA_OUTPUT_REG", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"],
+      // Update new refreshState to track hidden refresh progress
+      refreshState: {
+        ...state.refreshState,
+        isRefreshing: true,
+        refreshPhase: "REFRESHING",
+        // Update per-bank counter for hidden refresh (Requirements 12.7-12.8)
+        hiddenRefreshCounters: state.refreshState.hiddenRefreshCounters.map((count, idx) =>
+          idx === currentBank ? (count + 1) & 0xF : count
+        ) as [number, number, number, number],
+      },
     });
   } else {
     // Phase 3: COMPLETING - RAS returns HIGH, update counters (Requirements 12.7)
@@ -253,12 +268,19 @@ export const processHiddenRefreshCycle = (
 };
 
 export const completeHiddenRefresh = (set: (partial: Partial<SimulationState>) => void, state: SimulationState) => {
+  // Calculate next refresh tick based on the new refresh configuration
+  // For hidden refresh, use the distributed interval from refreshConfig
+  const nextRefreshInterval = state.refreshConfig.scheduleMethod === "DISTRIBUTED"
+    ? state.refreshConfig.distributedInterval
+    : state.refreshConfig.burstPeriod;
+  const newNextRefreshTick = state.tick + nextRefreshInterval;
+
   set({
     fsmState: "IDLE",
     cpuState: "IDLE",
     isRefreshing: false,
     refreshCounter: state.refreshCounter + 1,
-    nextRefreshTick: state.tick + state.refreshInterval,
+    nextRefreshTick: newNextRefreshTick,
     controlSignals: { RAS_N: 1, CAS_N: 1, WE_N: 1, CS_N: 1 },
     hiddenRefresh: {
       isActive: false,
@@ -266,6 +288,15 @@ export const completeHiddenRefresh = (set: (partial: Partial<SimulationState>) =
       rowsRefreshed: 0,
       priorReadDataValid: false,
       priorReadData: null,
+    },
+    // Update the new refreshState as well for consistency
+    refreshState: {
+      ...state.refreshState,
+      isRefreshing: false,
+      refreshPhase: "IDLE",
+      nextRefreshTick: newNextRefreshTick,
+      refreshTimer: nextRefreshInterval,
+      totalRefreshesCompleted: state.refreshState.totalRefreshesCompleted + 1,
     },
     activeComponents: [],
     activeWires: [],

@@ -2,14 +2,14 @@
 
 import { RefreshCw } from "lucide-react";
 import type { HiddenRefreshState } from "@/src/lib/types";
+import { TOTAL_ROWS } from "@/src/store/simulation-store/refresh-config";
 
 interface RefreshProgressProps {
   readonly hiddenRefresh: HiddenRefreshState;
-  readonly totalRowsToRefresh: number;
 }
 
-export function RefreshProgress({ hiddenRefresh, totalRowsToRefresh }: Readonly<RefreshProgressProps>) {
-  const progressPercent = (hiddenRefresh.rowsRefreshed / totalRowsToRefresh) * 100;
+export function RefreshProgress({ hiddenRefresh }: Readonly<RefreshProgressProps>) {
+  const progressPercent = (hiddenRefresh.rowsRefreshed / TOTAL_ROWS) * 100;
 
   return (
     <>
@@ -19,7 +19,7 @@ export function RefreshProgress({ hiddenRefresh, totalRowsToRefresh }: Readonly<
           Hidden Refresh (CAS-before-RAS)
         </span>
         <span className="font-mono text-purple-300">
-          {String(hiddenRefresh.rowsRefreshed)}/{String(totalRowsToRefresh)} rows
+          {String(hiddenRefresh.rowsRefreshed)}/{String(TOTAL_ROWS)} rows
         </span>
       </div>
       <div className="flex items-center gap-1">

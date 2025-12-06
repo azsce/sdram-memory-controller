@@ -242,50 +242,50 @@
     - Connect to store actions
     - _Requirements: 16.1, 16.11_
 
-- [-] 14. Implement data bus animation for burst reads
+- [x] 14. Implement data bus animation for burst reads
   - [x] 14.1 Add data bus flow animation
     - Animate data transfer from Memory to CPU
     - Show multiple packets for burst reads
     - _Requirements: 25.2-25.3, 25.19-25.21_
 
-  - [-] 14.2 Add burst progress indicator
+  - [x] 14.2 Add burst progress indicator
     - Show "Burst: X/Y" during burst read
     - _Requirements: 25.14_
 
-- [ ] 15. Implement refresh delay logging
-  - [ ] 15.1 Add delay tracking to refresh state
+- [x] 15. Implement refresh delay logging
+  - [x] 15.1 Add delay tracking to refresh state
     - Track delayed refresh count
     - Track max delay observed
     - Calculate delay percentage
     - _Requirements: 23.1-23.9_
 
-  - [ ] 15.2 Add delay logging
+  - [x] 15.2 Add delay logging
     - Log when refresh is delayed by operation
     - Log delay duration and percentage
     - Display in debugger view
     - _Requirements: 23.1-23.9_
 
-- [ ] 16. Implement refresh deadline monitoring
-  - [ ] 16.1 Add deadline check
+- [x] 16. Implement refresh deadline monitoring
+  - [x] 16.1 Add deadline check
     - Check if current tick > next refresh tick after refresh
     - Log critical error if deadline missed
     - _Requirements: 24.1-24.5_
 
-- [ ] 17. Update bank precharge handling
-  - [ ] 17.1 Implement precharge before refresh
+- [x] 17. Update bank precharge handling
+  - [x] 17.1 Implement precharge before refresh
     - Check if all banks are idle before refresh
     - Issue PRECHARGE_ALL if any bank active
     - Wait for tRP before proceeding
     - _Requirements: 21.1-21.6_
 
-- [ ] 18. Clean up deprecated code
-  - [ ] 18.1 Remove old refresh mode handling
+- [x] 18. Clean up deprecated code
+  - [x] 18.1 Remove old refresh mode handling
     - Remove `refreshMode` state (replaced by triggerMethod)
     - Remove `totalRowsToRefresh` (automatic calculation)
     - Remove manual trigger actions
     - _Requirements: 15.1-15.7_
 
-  - [ ] 18.2 Update state handlers
+  - [x] 18.2 Update state handlers
     - Update `handleHiddenRefreshState` for new architecture
     - Ensure all refresh logic is controller-managed
     - _Requirements: 1.1-1.15_

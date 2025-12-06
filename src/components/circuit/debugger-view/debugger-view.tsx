@@ -25,12 +25,13 @@ export function DebuggerView() {
       dataOutputRegister={storeState.dataOutputRegister}
       isHiddenRefresh={debuggerState.isHiddenRefresh}
       hiddenRefresh={storeState.hiddenRefresh}
-      totalRowsToRefresh={storeState.totalRowsToRefresh}
       showLifecycleSteps={debuggerState.showLifecycleSteps}
       lifecycle={debuggerState.lifecycle}
       currentLifecycleStep={storeState.currentLifecycleStep}
       completedLifecycleSteps={storeState.completedLifecycleSteps}
       showIdleState={debuggerState.showIdleState}
+      refreshState={storeState.refreshState}
+      refreshConfig={storeState.refreshConfig}
     />
   );
 }

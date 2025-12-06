@@ -8,20 +8,18 @@ import { useRefreshStep } from "./use-refresh-step";
 
 interface HiddenRefreshPanelProps {
   readonly hiddenRefresh: HiddenRefreshState;
-  readonly totalRowsToRefresh: number;
   readonly controlSignals: ControlSignals;
 }
 
 export function HiddenRefreshPanel({
   hiddenRefresh,
-  totalRowsToRefresh,
   controlSignals,
 }: Readonly<HiddenRefreshPanelProps>) {
   const currentStep = useRefreshStep(controlSignals, hiddenRefresh);
 
   return (
     <div className="p-2 bg-purple-500/10 border border-purple-500/30 rounded space-y-1">
-      <RefreshProgress hiddenRefresh={hiddenRefresh} totalRowsToRefresh={totalRowsToRefresh} />
+      <RefreshProgress hiddenRefresh={hiddenRefresh} />
 
       <div className="mt-2 space-y-0.5">
         {HIDDEN_REFRESH_LIFECYCLE.map((item, index) => {

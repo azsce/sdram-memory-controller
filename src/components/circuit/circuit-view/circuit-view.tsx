@@ -52,6 +52,7 @@ export function CircuitView() {
           currentAddress={currentAddress?.fullAddress ?? 0}
           dataValue={dataOutputRegister}
           cpuRegisters={cpuRegisters}
+          burstProgress={dataBusAnimation.burstProgress}
           onMouseEnter={createMouseEnterHandler("CPU", handleMouseEnter)}
           onMouseLeave={handleMouseLeave}
           onClick={createClickHandler("CPU", handleClick)}

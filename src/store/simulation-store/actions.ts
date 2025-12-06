@@ -5,7 +5,6 @@ import type {
   TimingConfig,
   SimulationError,
   WaveformSample,
-  RefreshMode,
   RefreshConfig,
   DataBusDirection,
 } from "@/src/lib/types";
@@ -20,7 +19,6 @@ import type { StateHandlers } from "./state-handlers";
 import {
   handleRefreshInStepToNextEvent,
   advanceUntilStateChange,
-  initiateAutoRefresh,
   dispatchStateHandler,
 } from "./helpers";
 import { processRefreshTick } from "./refresh-logic";
@@ -52,10 +50,7 @@ export interface SimulationActions extends StateHandlers {
   advanceLifecycle: () => void;
   readMemory: (bank: number, row: number, col: number) => number;
   writeMemory: (bank: number, row: number, col: number, value: number) => void;
-  setRefreshMode: (mode: RefreshMode) => void;
-  initiateHiddenRefresh: () => void;
-  setTotalRowsToRefresh: (rows: number) => void;
-  // NEW: Refresh configuration actions (Requirements 3.1-3.3, 3.10-3.13)
+  // Refresh configuration actions (Requirements 3.1-3.3, 3.10-3.13)
   setRefreshConfig: (config: RefreshConfig) => { success: boolean; errors: string[]; warnings: string[] };
   // NEW: Burst read action (Requirements 16.11-16.17)
   initiateBurstRead: (address: DecomposedAddress, length: number) => { success: boolean; error?: string };
@@ -86,10 +81,15 @@ export const createActions = (
     const initialFsmState = state.fsmState;
     const initialLifecycleStep = state.currentLifecycleStep;
 
+    // Check if refresh is due using the new automated refresh state
     const shouldHandleRefresh =
-      state.fsmState === "IDLE" && !state.pendingRequest && state.tick >= state.nextRefreshTick;
+      state.fsmState === "IDLE" && 
+      !state.pendingRequest && 
+      state.tick >= state.refreshState.nextRefreshTick;
 
     if (shouldHandleRefresh) {
+      // Refresh is now fully automated by the Memory Controller
+      // Simply advance the tick to let processRefreshTick handle it
       handleRefreshInStepToNextEvent(get(), state);
       return;
     }
@@ -142,50 +142,12 @@ export const createActions = (
     }));
   },
 
-  setRefreshMode: refreshMode => {
-    set({ refreshMode });
-  },
-
-  setTotalRowsToRefresh: totalRowsToRefresh => {
-    set({ totalRowsToRefresh });
-  },
-
-  initiateHiddenRefresh: () => {
-    const state = get();
-    // Only block if we're in the middle of a read/write operation
-    if (state.fsmState !== "IDLE" && state.fsmState !== "HIDDEN_REFRESH") {
-      return;
-    }
-
-    set({
-      fsmState: "HIDDEN_REFRESH",
-      cpuState: "BUSY",
-      isRefreshing: true,
-      hiddenRefresh: {
-        isActive: true,
-        cyclesRemaining: state.totalRowsToRefresh,
-        rowsRefreshed: 0,
-        priorReadDataValid: state.lastReadData !== null,
-        priorReadData: state.lastReadData,
-      },
-      controlSignals: { RAS_N: 1, CAS_N: 0, WE_N: 1, CS_N: 0 },
-      currentWaitTicks: 1,
-      activeComponents: ["REFRESH_COUNTER", "ROW_DECODER", "MEMORY_ARRAY", "SENSE_AMPS"],
-    });
-  },
-
   transitionFSM: () => {
     const state = get();
-    const { fsmState, pendingRequest, refreshMode, timingConfig } = state;
+    const { fsmState } = state;
 
-    const shouldAutoRefresh =
-      state.tick >= state.nextRefreshTick && fsmState === "IDLE" && refreshMode === "AUTO" && !pendingRequest;
-
-    if (shouldAutoRefresh) {
-      initiateAutoRefresh(set, timingConfig);
-      return;
-    }
-
+    // Note: Auto-refresh is now handled by processRefreshTick in advanceTick
+    // The Memory Controller manages all refresh operations automatically
     dispatchStateHandler(get(), state, fsmState);
   },
 

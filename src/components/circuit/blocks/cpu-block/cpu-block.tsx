@@ -9,7 +9,13 @@ import { RegisterDisplay } from "./register-display";
 import { ControlUnit } from "./control-unit";
 import { OutputPins } from "./output-pins";
 import { CPURegistersDisplay } from "./cpu-registers";
+import { BurstProgressIndicator } from "./burst-progress-indicator";
 import type { RegisterIndex } from "./types";
+
+interface BurstProgress {
+  readonly current: number;
+  readonly total: number;
+}
 
 interface CPUBlockProps {
   readonly x: number;
@@ -22,6 +28,8 @@ interface CPUBlockProps {
   readonly highlightedRegisterIndex?: RegisterIndex | null;
   readonly isRegisterClearing?: boolean;
   readonly previousRegisterValues?: CPURegisters | null;
+  /** Burst read progress for indicator (Requirements 25.14) */
+  readonly burstProgress?: BurstProgress;
 }
 
 export function CPUBlock({
@@ -35,6 +43,7 @@ export function CPUBlock({
   highlightedRegisterIndex = null,
   isRegisterClearing = false,
   previousRegisterValues = null,
+  burstProgress,
 }: CPUBlockProps) {
   return (
     <g transform={`translate(${String(x)}, ${String(y)})`}>
@@ -58,6 +67,14 @@ export function CPUBlock({
       </text>
 
       <StateIndicator cpuState={cpuState} />
+
+      {/* Burst Progress Indicator (Requirements 25.14) */}
+      {burstProgress && (
+        <BurstProgressIndicator
+          current={burstProgress.current}
+          total={burstProgress.total}
+        />
+      )}
 
       {/* CPU Registers (R0-R7) for burst read operations */}
       <CPURegistersDisplay

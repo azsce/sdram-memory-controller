@@ -59,7 +59,11 @@ export const createStateHandlers = (
   },
 
   handleReadComplete: (state: SimulationState, data: number) => {
-    const shouldRefresh = state.refreshMode === "HIDDEN" && state.tick >= state.nextRefreshTick;
+    // Check if hidden refresh should occur based on new refresh configuration
+    // Hidden refresh is triggered when triggerMethod is HIDDEN and refresh is due
+    const shouldRefresh = 
+      state.refreshConfig.triggerMethod === "HIDDEN" && 
+      state.tick >= state.refreshState.nextRefreshTick;
 
     // Update CPU register with final read data (Requirements 2.7-2.10, 25.4-25.11)
     // burstCounter indicates which register to update (0-7)
@@ -93,7 +97,11 @@ export const createStateHandlers = (
   },
 
   handleWriteComplete: (state: SimulationState) => {
-    const shouldRefresh = state.refreshMode === "HIDDEN" && state.tick >= state.nextRefreshTick;
+    // Check if hidden refresh should occur based on new refresh configuration
+    // Hidden refresh is triggered when triggerMethod is HIDDEN and refresh is due
+    const shouldRefresh = 
+      state.refreshConfig.triggerMethod === "HIDDEN" && 
+      state.tick >= state.refreshState.nextRefreshTick;
 
     if (shouldRefresh) {
       transitionToHiddenRefresh(set, state, {

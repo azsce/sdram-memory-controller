@@ -38,11 +38,9 @@ export const initialState: SimulationState = {
   refreshInterval: 156,
   isRefreshing: false,
   nextRefreshTick: 156,
-  refreshMode: "HIDDEN",
   hiddenRefresh: INITIAL_HIDDEN_REFRESH,
   refreshRowCounter: 0,
-  totalRowsToRefresh: 16,
-  // NEW: Automated Refresh Configuration (Memory Controller managed)
+  // Automated Refresh Configuration (Memory Controller managed)
   refreshConfig: { ...DEFAULT_REFRESH_CONFIG },
   refreshState: { ...INITIAL_REFRESH_STATE },
   timingConfig: DEFAULT_TIMING,
