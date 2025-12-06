@@ -1,8 +1,12 @@
 "use client";
 
-export function ControlUnit() {
+interface ControlUnitProps {
+  readonly yOffset?: number;
+}
+
+export function ControlUnit({ yOffset = 225 }: ControlUnitProps) {
   return (
-    <g transform="translate(10, 225)">
+    <g transform={`translate(10, ${String(yOffset)})`}>
       <rect
         x={0}
         y={0}

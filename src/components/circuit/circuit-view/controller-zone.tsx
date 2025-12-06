@@ -1,5 +1,5 @@
 import { ControllerBlock } from "@/src/components/circuit/blocks/controller-block";
-import type { FSMState, ControlSignals } from "@/src/lib/types";
+import type { FSMState, ControlSignals, RefreshState, RefreshConfig } from "@/src/lib/types";
 
 interface ControllerZoneProps {
   readonly isActive: boolean;
@@ -7,6 +7,10 @@ interface ControllerZoneProps {
   readonly controlSignals: ControlSignals;
   readonly activeComponents: string[];
   readonly showCircuitView: boolean;
+  readonly refreshState: RefreshState;
+  readonly refreshConfig: RefreshConfig;
+  readonly isBlockingCPU: boolean;
+  readonly currentTick: number;
   readonly onMouseEnter: (e: React.MouseEvent<SVGGElement>) => void;
   readonly onMouseLeave: () => void;
   readonly onClick: (e: React.MouseEvent<SVGGElement>) => void;
@@ -19,6 +23,10 @@ export function ControllerZone({
   controlSignals,
   activeComponents,
   showCircuitView,
+  refreshState,
+  refreshConfig,
+  isBlockingCPU,
+  currentTick,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -39,6 +47,10 @@ export function ControllerZone({
         controlSignals={controlSignals}
         activeComponents={activeComponents}
         showCircuitView={showCircuitView}
+        refreshState={refreshState}
+        refreshConfig={refreshConfig}
+        isBlockingCPU={isBlockingCPU}
+        currentTick={currentTick}
       />
     </g>
   );

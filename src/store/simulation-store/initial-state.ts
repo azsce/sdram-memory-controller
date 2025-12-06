@@ -1,5 +1,5 @@
 import type { SimulationState } from "@/src/lib/types";
-import { DEFAULT_REFRESH_CONFIG, INITIAL_REFRESH_STATE, INITIAL_CPU_REGISTERS } from "@/src/lib/types";
+import { DEFAULT_REFRESH_CONFIG, INITIAL_REFRESH_STATE, INITIAL_CPU_REGISTERS, INITIAL_DATA_BUS_ANIMATION } from "@/src/lib/types";
 import { DEFAULT_TIMING, INITIAL_HIDDEN_REFRESH } from "./constants";
 import { createInitialMemoryMatrix } from "./utils";
 
@@ -56,4 +56,6 @@ export const initialState: SimulationState = {
   errors: [],
   activeComponents: [],
   activeWires: [],
+  // Data Bus Animation State (Requirements: 25.2-25.3, 25.19-25.21)
+  dataBusAnimation: { ...INITIAL_DATA_BUS_ANIMATION },
 };

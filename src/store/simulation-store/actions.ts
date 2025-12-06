@@ -7,6 +7,7 @@ import type {
   WaveformSample,
   RefreshMode,
   RefreshConfig,
+  DataBusDirection,
 } from "@/src/lib/types";
 import { INITIAL_CPU_REGISTERS, validateBurstRead } from "@/src/lib/types";
 import { predictRefreshConflict, calculateOperationDuration } from "./refresh-logic";
@@ -58,6 +59,10 @@ export interface SimulationActions extends StateHandlers {
   setRefreshConfig: (config: RefreshConfig) => { success: boolean; errors: string[]; warnings: string[] };
   // NEW: Burst read action (Requirements 16.11-16.17)
   initiateBurstRead: (address: DecomposedAddress, length: number) => { success: boolean; error?: string };
+  // NEW: Data bus animation actions (Requirements 25.2-25.3, 25.19-25.21)
+  startDataBusAnimation: (direction: DataBusDirection, burstTotal: number) => void;
+  updateDataBusProgress: (current: number) => void;
+  stopDataBusAnimation: () => void;
 }
 
 export const createActions = (
@@ -110,6 +115,14 @@ export const createActions = (
         ...initialState.refreshState,
         nextRefreshTick: preservedRefreshConfig.distributedInterval,
         refreshTimer: preservedRefreshConfig.distributedInterval,
+      },
+      // Reset data bus animation state (Requirements: 25.21)
+      dataBusAnimation: {
+        isActive: false,
+        direction: "IDLE",
+        packets: [],
+        burstProgress: { current: 0, total: 0 },
+        isPulsing: false,
       },
     });
   },
@@ -210,6 +223,14 @@ export const createActions = (
       dataOutputRegister: 0,
       lastReadData: null,
       cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
+      // Start data bus animation for single read (Requirements 25.2, 25.19)
+      dataBusAnimation: {
+        isActive: true,
+        direction: "MEMORY_TO_CPU",
+        packets: [],
+        burstProgress: { current: 0, total: 1 },
+        isPulsing: true,
+      },
     });
   },
 
@@ -246,6 +267,14 @@ export const createActions = (
       activeWires: [],
       isRefreshing: false,
       hiddenRefresh: INITIAL_HIDDEN_REFRESH,
+      // Stop data bus animation on cancel (Requirements 25.21)
+      dataBusAnimation: {
+        isActive: false,
+        direction: "IDLE",
+        packets: [],
+        burstProgress: { current: 0, total: 0 },
+        isPulsing: false,
+      },
     });
   },
 
@@ -483,10 +512,66 @@ export const createActions = (
       dataOutputRegister: 0,
       lastReadData: null,
       cpuRegisters: [...INITIAL_CPU_REGISTERS] as typeof INITIAL_CPU_REGISTERS,
+      // Start data bus animation for burst read (Requirements 25.2-25.3, 25.19-25.21)
+      dataBusAnimation: {
+        isActive: true,
+        direction: "MEMORY_TO_CPU",
+        packets: [],
+        burstProgress: { current: 0, total: adjustedLength },
+        isPulsing: true,
+      },
     });
 
     return {
       success: true,
     };
+  },
+
+  /**
+   * Starts data bus animation with specified direction and burst total.
+   * Requirements: 25.2-25.3, 25.19-25.21
+   */
+  startDataBusAnimation: (direction: DataBusDirection, burstTotal: number) => {
+    set({
+      dataBusAnimation: {
+        isActive: true,
+        direction,
+        packets: [],
+        burstProgress: { current: 0, total: burstTotal },
+        isPulsing: true,
+      },
+    });
+  },
+
+  /**
+   * Updates data bus animation progress during burst operations.
+   * Requirements: 25.14, 25.19-25.21
+   */
+  updateDataBusProgress: (current: number) => {
+    set(state => ({
+      dataBusAnimation: {
+        ...state.dataBusAnimation,
+        burstProgress: {
+          ...state.dataBusAnimation.burstProgress,
+          current,
+        },
+      },
+    }));
+  },
+
+  /**
+   * Stops data bus animation and resets to idle state.
+   * Requirements: 25.21
+   */
+  stopDataBusAnimation: () => {
+    set({
+      dataBusAnimation: {
+        isActive: false,
+        direction: "IDLE",
+        packets: [],
+        burstProgress: { current: 0, total: 0 },
+        isPulsing: false,
+      },
+    });
   },
 });

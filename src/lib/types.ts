@@ -430,6 +430,9 @@ export interface SimulationState {
   // Active Components (for highlighting)
   activeComponents: string[];
   activeWires: string[];
+
+  // Data Bus Animation State (Requirements: 25.2-25.3, 25.19-25.21)
+  dataBusAnimation: DataBusAnimationState;
 }
 
 // Error Types
@@ -484,3 +487,61 @@ export interface WireAnimation {
   dataValue?: number;
   signalType: "address" | "control" | "data" | "clock";
 }
+
+// ============================================================================
+// DATA BUS ANIMATION TYPES
+// Requirements: 25.2-25.3, 25.19-25.21
+// ============================================================================
+
+/**
+ * Data bus flow direction for animation.
+ * Requirements: 25.3
+ */
+export type DataBusDirection = "MEMORY_TO_CPU" | "CPU_TO_MEMORY" | "IDLE";
+
+/**
+ * Data packet state for burst read animation.
+ * Requirements: 25.19-25.21
+ */
+export interface DataPacket {
+  /** Unique identifier for the packet */
+  id: number;
+  /** Data value being transferred */
+  value: number;
+  /** Progress along the bus (0-1) */
+  progress: number;
+  /** Target register index (R0-R7) */
+  targetRegister: number;
+}
+
+/**
+ * Data bus animation state.
+ * Requirements: 25.2-25.3, 25.13, 25.19-25.21
+ */
+export interface DataBusAnimationState {
+  /** Whether data bus animation is active */
+  isActive: boolean;
+  /** Direction of data flow */
+  direction: DataBusDirection;
+  /** Current data packets in transit (for burst reads) */
+  packets: DataPacket[];
+  /** Current burst progress (X of Y) */
+  burstProgress: {
+    current: number;
+    total: number;
+  };
+  /** Whether the bus is pulsing/flowing */
+  isPulsing: boolean;
+}
+
+/**
+ * Initial data bus animation state - inactive.
+ * Requirements: 25.21
+ */
+export const INITIAL_DATA_BUS_ANIMATION: DataBusAnimationState = {
+  isActive: false,
+  direction: "IDLE",
+  packets: [],
+  burstProgress: { current: 0, total: 0 },
+  isPulsing: false,
+};

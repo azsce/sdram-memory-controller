@@ -21,4 +21,6 @@ export interface CellRenderProps {
   readonly isHiddenRefreshing: boolean;
   readonly currentRefreshRow: number;
   readonly showCircuitView: boolean;
+  /** Whether any refresh (not just hidden) is in progress in this bank */
+  readonly isRefreshingThisBank?: boolean;
 }

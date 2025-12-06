@@ -12,6 +12,10 @@ interface MemoryArrayProps {
   readonly isHiddenRefreshing: boolean;
   readonly currentRefreshRow: number;
   readonly showCircuitView: boolean;
+  /** Whether any refresh (not just hidden) is in progress */
+  readonly isRefreshing?: boolean;
+  /** Bank currently being refreshed (0-3) */
+  readonly currentRefreshBank?: number;
 }
 
 const MemoryArrayComponent = ({
@@ -22,6 +26,8 @@ const MemoryArrayComponent = ({
   isHiddenRefreshing,
   currentRefreshRow,
   showCircuitView,
+  isRefreshing = false,
+  currentRefreshBank = 0,
 }: MemoryArrayProps) => {
   const title = useMemo(
     () => (
@@ -30,6 +36,18 @@ const MemoryArrayComponent = ({
       </text>
     ),
     [activeBank]
+  );
+
+  // Check if refresh is happening in a different bank
+  const isRefreshingDifferentBank = useMemo(
+    () => isRefreshing && currentRefreshBank !== activeBank,
+    [isRefreshing, currentRefreshBank, activeBank]
+  );
+
+  // Check if refresh is happening in the displayed bank
+  const isRefreshingThisBank = useMemo(
+    () => (isRefreshing && currentRefreshBank === activeBank) || isHiddenRefreshing,
+    [isRefreshing, currentRefreshBank, activeBank, isHiddenRefreshing]
   );
 
   const rowLabel = useMemo(
@@ -57,9 +75,29 @@ const MemoryArrayComponent = ({
 
   const bankMemory = memoryMatrix[activeBank] || [];
 
+  // Indicator for when refresh is happening in a different bank
+  const differentBankIndicator = useMemo(
+    () =>
+      isRefreshingDifferentBank ? (
+        <g transform="translate(0, -8)">
+          <rect x={0} y={0} width={DISPLAY_SIZE * CELL_SIZE} height={16} rx={3} fill="#8b5cf6" fillOpacity={0.2} />
+          <text
+            x={(DISPLAY_SIZE * CELL_SIZE) / 2}
+            y={11}
+            textAnchor="middle"
+            className="fill-purple-400 text-[8px] font-medium"
+          >
+            Refreshing Bank {currentRefreshBank}, Row {currentRefreshRow}
+          </text>
+        </g>
+      ) : null,
+    [isRefreshingDifferentBank, currentRefreshBank, currentRefreshRow]
+  );
+
   return (
     <g transform="translate(70, 60)">
       {title}
+      {differentBankIndicator}
       <g transform="translate(0, 12)">
         {bankMemory.map((row, rowIdx) => (
           <g key={rowIdx}>
@@ -74,6 +112,7 @@ const MemoryArrayComponent = ({
                 isHiddenRefreshing={isHiddenRefreshing}
                 currentRefreshRow={currentRefreshRow}
                 showCircuitView={showCircuitView}
+                isRefreshingThisBank={isRefreshingThisBank}
               />
             ))}
           </g>

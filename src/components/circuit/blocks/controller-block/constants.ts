@@ -7,6 +7,9 @@ export const CONTROLLER_DIMENSIONS = {
 export const SECTION_POSITIONS = {
   ADDRESS_PATH: { x: 10, y: 40 },
   CONTROL_LOGIC: { x: 150, y: 40 },
+  REFRESH_STATUS: { x: 150, y: 130 },
+  REFRESH_COUNTER: { x: 10, y: 130 },
+  BLOCKING_INDICATOR: { x: 10, y: 188 },
   CONTROL_SIGNALS: { x: 10, y: 210 },
   DATA_PATH: { x: 10, y: 280 },
   DATA_FIFO: { x: 10, y: 345 },

@@ -15,8 +15,20 @@ import { BusWires } from "./bus-wires";
 import { createMouseEnterHandler, createClickHandler, isControllerActive, isMemoryActive } from "./utils";
 
 export function CircuitView() {
-  const { fsmState, controlSignals, activeComponents, activeWires, currentAddress, dataOutputRegister, cpuState } =
-    useSimulationStore();
+  const {
+    tick,
+    fsmState,
+    controlSignals,
+    activeComponents,
+    activeWires,
+    currentAddress,
+    dataOutputRegister,
+    cpuState,
+    cpuRegisters,
+    refreshState,
+    refreshConfig,
+    dataBusAnimation,
+  } = useSimulationStore();
 
   const { viewMode } = useUIStore();
 
@@ -39,6 +51,7 @@ export function CircuitView() {
           cpuState={cpuState}
           currentAddress={currentAddress?.fullAddress ?? 0}
           dataValue={dataOutputRegister}
+          cpuRegisters={cpuRegisters}
           onMouseEnter={createMouseEnterHandler("CPU", handleMouseEnter)}
           onMouseLeave={handleMouseLeave}
           onClick={createClickHandler("CPU", handleClick)}
@@ -51,6 +64,7 @@ export function CircuitView() {
           isControlBusActive={isControlBusActive}
           fsmState={fsmState}
           controlSignals={controlSignals}
+          dataBusAnimation={dataBusAnimation}
         />
 
         <ControllerZone
@@ -59,6 +73,10 @@ export function CircuitView() {
           controlSignals={controlSignals}
           activeComponents={activeComponents}
           showCircuitView={viewMode === "circuit"}
+          refreshState={refreshState}
+          refreshConfig={refreshConfig}
+          isBlockingCPU={cpuState === "STALLED" && refreshState.isRefreshing}
+          currentTick={tick}
           onMouseEnter={createMouseEnterHandler("CONTROLLER", handleMouseEnter)}
           onMouseLeave={handleMouseLeave}
           onClick={createClickHandler("CONTROLLER", handleClick)}

@@ -117,138 +117,138 @@
     - Handle refresh blocking for entire burst
     - _Requirements: 16.12-16.17, 25.5-25.11_
 
-- [-] 7. Remove manual refresh controls from left panel
-  - [-] 7.1 Remove refresh control section
+- [x] 7. Remove manual refresh controls from left panel
+  - [x] 7.1 Remove refresh control section
     - Delete `refresh-control-section.tsx`
     - Delete `refresh-control/` folder and all files within
     - _Requirements: 15.1-15.7_
 
-  - [ ] 7.2 Remove FSM manual controls
+  - [x] 7.2 Remove FSM manual controls
     - Remove FSM state selector from left panel
     - Remove manual FSM transition controls
     - _Requirements: 17.1-17.6_
 
-  - [ ] 7.3 Update left panel layout
+  - [x] 7.3 Update left panel layout
     - Remove refresh control imports
     - Adjust layout spacing after removal
     - _Requirements: 15.7_
 
-- [ ] 8. Create refresh configuration dialog
-  - [ ] 8.1 Create dialog component structure
+- [x] 8. Create refresh configuration dialog
+  - [x] 8.1 Create dialog component structure
     - Create `refresh-config-dialog.tsx` in header-panel folder
     - Implement dialog open/close state
     - Add form for configuration options
     - _Requirements: 3.4-3.11_
 
-  - [ ] 8.2 Implement trigger method selection
+  - [x] 8.2 Implement trigger method selection
     - Add button group for RAS-Only, CBR, Hidden
     - Display method description based on selection
     - _Requirements: 4.1-4.10_
 
-  - [ ] 8.3 Implement schedule method selection
+  - [x] 8.3 Implement schedule method selection
     - Add button group for Burst, Distributed
     - Show appropriate timing inputs based on selection
     - _Requirements: 5.1-5.6, 6.1, 7.1_
 
-  - [ ] 8.4 Implement timing parameter inputs
+  - [x] 8.4 Implement timing parameter inputs
     - Add inputs for refresh interval, retention time, tRFC (all in ticks)
     - Display calculated values (slack time, overhead, safety margin)
     - Implement validation with error messages
     - _Requirements: 6.2-6.7, 7.2-7.12, 19.1-19.14_
 
-  - [ ] 8.5 Implement save/cancel functionality
+  - [x] 8.5 Implement save/cancel functionality
     - Validate configuration before save
     - Apply configuration to store
     - Handle cancel to discard changes
     - _Requirements: 3.10-3.11_
 
-- [ ] 9. Add refresh config button to header panel
-  - [ ] 9.1 Create refresh config button component
+- [x] 9. Add refresh config button to header panel
+  - [x] 9.1 Create refresh config button component
     - Create `refresh-config-button.tsx`
     - Enable only when tick === 0
     - Show tooltip when disabled
     - _Requirements: 3.1-3.3_
 
-  - [ ] 9.2 Integrate button into toolbar
+  - [x] 9.2 Integrate button into toolbar
     - Add button to `toolbar-actions.tsx`
     - Connect to dialog open state
     - _Requirements: 3.1-3.3, 3.12-3.13_
 
-- [ ] 10. Update CPU block component
-  - [ ] 10.1 Remove refresh-related code from CPU block
+- [x] 10. Update CPU block component
+  - [x] 10.1 Remove refresh-related code from CPU block
     - Remove all refresh imports
     - Remove refresh state references
     - Remove refresh conditional logic
     - _Requirements: 1.13_
 
-  - [ ] 10.2 Add CPU registers display
+  - [x] 10.2 Add CPU registers display
     - Create `cpu-registers.tsx` component
     - Display 8 registers labeled R0-R7
     - Show hex values (0x00-0xFF) or empty state (0x--)
     - _Requirements: 25.1, 25.15, 25.16_
 
-  - [ ] 10.3 Implement register animations
+  - [x] 10.3 Implement register animations
     - Add clearing animation on read start
     - Add highlight animation on data arrival
     - Add fade out for old values
     - _Requirements: 25.12, 25.17, 25.18_
 
-  - [ ] 10.4 Add STALLED state indicator
+  - [x] 10.4 Add STALLED state indicator
     - Show STALLED when controller blocks CPU
     - No reason displayed (CPU doesn't know why)
     - _Requirements: 1.6, 8.4, 8.13_
 
-- [ ] 11. Update controller block component
-  - [ ] 11.1 Add refresh status display
+- [x] 11. Update controller block component
+  - [x] 11.1 Add refresh status display
     - Create `refresh-status.tsx` component
     - Show current refresh state (IDLE, REFRESHING, etc.)
     - Display trigger method and schedule method
     - _Requirements: 18.1-18.7_
 
-  - [ ] 11.2 Add refresh counter display
+  - [x] 11.2 Add refresh counter display
     - Show current bank (0-3) and row (0-15) being refreshed
     - Show next refresh countdown
     - _Requirements: 13.9, 14.5-14.6_
 
-  - [ ] 11.3 Add blocking indicator
+  - [x] 11.3 Add blocking indicator
     - Show "REFRESH PRIORITY - OPERATIONS BLOCKED" when blocking
     - _Requirements: 8.8_
 
-- [ ] 12. Update memory block component
-  - [ ] 12.1 Update refreshing badge
+- [x] 12. Update memory block component
+  - [x] 12.1 Update refreshing badge
     - Show bank and row info in badge
     - Display "Refreshing Bank X, Row Y"
     - _Requirements: 14.1-14.4, 22.1_
 
-  - [ ] 12.2 Add refresh row highlighting
+  - [x] 12.2 Add refresh row highlighting
     - Highlight current refresh row in displayed bank
     - Show indicator when refreshing different bank
     - _Requirements: 14.1-14.3, 22.3_
 
-  - [ ] 12.3 Add burst refresh progress
+  - [x] 12.3 Add burst refresh progress
     - Show progress bar for burst refresh
     - Display "Z/64" progress
     - _Requirements: 14.4, 22.2_
 
-- [ ] 13. Add burst read UI to left panel
-  - [ ] 13.1 Create burst read section component
+- [x] 13. Add burst read UI to left panel
+  - [x] 13.1 Create burst read section component
     - Create `burst-read-section.tsx`
     - Add burst length selector with dynamic max
     - Add "Burst Read" button
     - _Requirements: 16.1-16.10_
 
-  - [ ] 13.2 Integrate into operations section
+  - [x] 13.2 Integrate into operations section
     - Add burst read section to operations
     - Connect to store actions
     - _Requirements: 16.1, 16.11_
 
-- [ ] 14. Implement data bus animation for burst reads
-  - [ ] 14.1 Add data bus flow animation
+- [-] 14. Implement data bus animation for burst reads
+  - [x] 14.1 Add data bus flow animation
     - Animate data transfer from Memory to CPU
     - Show multiple packets for burst reads
     - _Requirements: 25.2-25.3, 25.19-25.21_
 
-  - [ ] 14.2 Add burst progress indicator
+  - [-] 14.2 Add burst progress indicator
     - Show "Burst: X/Y" during burst read
     - _Requirements: 25.14_
 

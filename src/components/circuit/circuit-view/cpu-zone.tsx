@@ -1,11 +1,16 @@
 import { CPUBlock } from "@/src/components/circuit/blocks/cpu-block";
-import type { CPUState } from "@/src/lib/types";
+import type { RegisterIndex } from "@/src/components/circuit/blocks/cpu-block/types";
+import type { CPUState, CPURegisters } from "@/src/lib/types";
 
 interface CPUZoneProps {
   readonly isActive: boolean;
   readonly cpuState: CPUState;
   readonly currentAddress: number;
   readonly dataValue: number;
+  readonly cpuRegisters?: CPURegisters;
+  readonly highlightedRegisterIndex?: RegisterIndex | null;
+  readonly isRegisterClearing?: boolean;
+  readonly previousRegisterValues?: CPURegisters | null;
   readonly onMouseEnter: (e: React.MouseEvent<SVGGElement>) => void;
   readonly onMouseLeave: () => void;
   readonly onClick: (e: React.MouseEvent<SVGGElement>) => void;
@@ -17,6 +22,10 @@ export function CPUZone({
   cpuState,
   currentAddress,
   dataValue,
+  cpuRegisters,
+  highlightedRegisterIndex,
+  isRegisterClearing,
+  previousRegisterValues,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -36,6 +45,10 @@ export function CPUZone({
         cpuState={cpuState}
         currentAddress={currentAddress}
         dataValue={dataValue}
+        cpuRegisters={cpuRegisters}
+        highlightedRegisterIndex={highlightedRegisterIndex}
+        isRegisterClearing={isRegisterClearing}
+        previousRegisterValues={previousRegisterValues}
       />
     </g>
   );

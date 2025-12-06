@@ -18,6 +18,7 @@ import { MemoryArray } from "./memory-array";
 import { SenseAmplifiers } from "./sense-amplifiers";
 import { ColumnDecoder } from "./column-decoder";
 import { DataRegisters } from "./data-registers";
+import { BurstRefreshProgress } from "./burst-refresh-progress";
 
 interface SenseAmpConfig {
   readonly fill: string;
@@ -127,6 +128,16 @@ const MEMORY_BLOCK_WIDTH = 400;
 const MEMORY_BLOCK_HEIGHT = 500;
 const TITLE_Y = 25;
 
+interface RefreshDisplayState {
+  readonly isRefreshing: boolean;
+  readonly currentRefreshBank: number;
+  readonly currentRefreshRow: number;
+  readonly isBurstRefresh: boolean;
+  readonly burstRowsCompleted: number;
+  readonly burstTotalRows: number;
+  readonly displayedBank: number;
+}
+
 interface MemoryBlockContentProps {
   readonly isActive: boolean;
   readonly isHiddenRefreshing: boolean;
@@ -147,7 +158,135 @@ interface MemoryBlockContentProps {
   readonly handleComponentHover: (componentId: string, e: React.MouseEvent) => void;
   readonly handleComponentLeave: () => void;
   readonly handleComponentClick: (componentId: string, e: React.MouseEvent) => void;
+  readonly refreshDisplayState: RefreshDisplayState;
 }
+
+interface BackgroundProps {
+  readonly isActive: boolean;
+}
+
+const MemoryBlockBackground = ({ isActive }: BackgroundProps) => (
+  <rect
+    x={0}
+    y={0}
+    width={MEMORY_BLOCK_WIDTH}
+    height={MEMORY_BLOCK_HEIGHT}
+    rx={8}
+    fill="url(#memoryGradient)"
+    stroke={isActive ? "#f97316" : "currentColor"}
+    strokeWidth={isActive ? 2 : 1}
+    className="transition-all duration-300"
+    filter={isActive ? "url(#glow)" : undefined}
+  />
+);
+
+const MemoryBlockTitle = () => (
+  <text x={MEMORY_BLOCK_WIDTH / 2} y={TITLE_Y} textAnchor="middle" className="fill-foreground text-sm font-bold">
+    SDRAM Memory Array
+  </text>
+);
+
+interface RefreshSectionProps {
+  readonly refreshDisplayState: RefreshDisplayState;
+  readonly isHiddenRefreshing: boolean;
+  readonly banks: ReadonlyArray<{ readonly activeRow: number | null }>;
+}
+
+const RefreshSection = ({ refreshDisplayState, isHiddenRefreshing, banks }: RefreshSectionProps) => (
+  <>
+    <RefreshingBadge
+      isVisible={refreshDisplayState.isRefreshing || isHiddenRefreshing}
+      currentBank={refreshDisplayState.currentRefreshBank}
+      currentRow={refreshDisplayState.currentRefreshRow}
+      isBurstRefresh={refreshDisplayState.isBurstRefresh}
+      burstRowsCompleted={refreshDisplayState.burstRowsCompleted}
+      burstTotalRows={refreshDisplayState.burstTotalRows}
+    />
+    <BankIndicator banks={banks} />
+    <BurstRefreshProgress
+      isVisible={refreshDisplayState.isBurstRefresh && refreshDisplayState.isRefreshing}
+      rowsCompleted={refreshDisplayState.burstRowsCompleted}
+      totalRows={refreshDisplayState.burstTotalRows}
+    />
+  </>
+);
+
+interface DecodersAndRegistersProps {
+  readonly componentState: ComponentActiveState;
+  readonly activeRow: number;
+  readonly isHiddenRefreshing: boolean;
+  readonly currentRefreshRow: number;
+  readonly isCtrlPressed?: boolean;
+  readonly handleComponentHover: (componentId: string, e: React.MouseEvent) => void;
+  readonly handleComponentLeave: () => void;
+  readonly handleComponentClick: (componentId: string, e: React.MouseEvent) => void;
+  readonly senseAmpConfig: SenseAmpConfig;
+  readonly senseAmpState: boolean;
+  readonly dataOutputRegister: number;
+  readonly dataInputRegister: number;
+  readonly showValidBadge: boolean;
+}
+
+const DecodersAndRegisters = ({
+  componentState,
+  activeRow,
+  isHiddenRefreshing,
+  currentRefreshRow,
+  isCtrlPressed,
+  handleComponentHover,
+  handleComponentLeave,
+  handleComponentClick,
+  senseAmpConfig,
+  senseAmpState,
+  dataOutputRegister,
+  dataInputRegister,
+  showValidBadge,
+}: DecodersAndRegistersProps) => (
+  <>
+    <RowDecoder
+      isActive={componentState.isRowDecoderActive}
+      activeRow={activeRow}
+      isHiddenRefreshing={isHiddenRefreshing}
+      currentRefreshRow={currentRefreshRow}
+      isCtrlPressed={isCtrlPressed}
+      onComponentHover={handleComponentHover}
+      onComponentLeave={handleComponentLeave}
+      onComponentClick={handleComponentClick}
+    />
+    <SenseAmplifiers
+      isActive={componentState.includesSenseAmps}
+      fill={senseAmpConfig.fill}
+      fillOpacity={senseAmpConfig.fillOpacity}
+      stroke={senseAmpConfig.stroke}
+      isHiddenRefreshing={isHiddenRefreshing}
+      senseAmpState={senseAmpState}
+      bufferText={senseAmpConfig.bufferText}
+      bufferTextClass={senseAmpConfig.bufferTextClass}
+      isCtrlPressed={isCtrlPressed}
+      onComponentHover={handleComponentHover}
+      onComponentLeave={handleComponentLeave}
+      onComponentClick={handleComponentClick}
+    />
+    <ColumnDecoder
+      isActive={componentState.isColumnDecoderActive}
+      isCtrlPressed={isCtrlPressed}
+      onComponentHover={handleComponentHover}
+      onComponentLeave={handleComponentLeave}
+      onComponentClick={handleComponentClick}
+    />
+    <DataRegisters
+      dataOutputRegister={dataOutputRegister}
+      dataInputRegister={dataInputRegister}
+      isOutputActive={componentState.isDataOutputActive}
+      isInputActive={componentState.isDataInputActive}
+      showValidBadge={showValidBadge}
+      isCtrlPressed={isCtrlPressed}
+      onComponentHover={handleComponentHover}
+      onComponentLeave={handleComponentLeave}
+      onComponentClick={handleComponentClick}
+    />
+  </>
+);
 
 const MemoryBlockContent = ({
   isActive,
@@ -169,100 +308,40 @@ const MemoryBlockContent = ({
   handleComponentHover,
   handleComponentLeave,
   handleComponentClick,
-}: MemoryBlockContentProps) => {
-  const background = useMemo(
-    () => (
-      <rect
-        x={0}
-        y={0}
-        width={MEMORY_BLOCK_WIDTH}
-        height={MEMORY_BLOCK_HEIGHT}
-        rx={8}
-        fill="url(#memoryGradient)"
-        stroke={isActive ? "#f97316" : "currentColor"}
-        strokeWidth={isActive ? 2 : 1}
-        className="transition-all duration-300"
-        filter={isActive ? "url(#glow)" : undefined}
-      />
-    ),
-    [isActive]
-  );
-
-  const title = useMemo(
-    () => (
-      <text x={MEMORY_BLOCK_WIDTH / 2} y={TITLE_Y} textAnchor="middle" className="fill-foreground text-sm font-bold">
-        SDRAM Memory Array
-      </text>
-    ),
-    []
-  );
-
-  return (
-    <>
-      {background}
-      {title}
-
-      <RefreshingBadge isVisible={isHiddenRefreshing} />
-      <BankIndicator banks={banks} />
-
-      <RowDecoder
-        isActive={componentState.isRowDecoderActive}
-        activeRow={activeRow}
-        isHiddenRefreshing={isHiddenRefreshing}
-        currentRefreshRow={currentRefreshRow}
-        isCtrlPressed={isCtrlPressed}
-        onComponentHover={handleComponentHover}
-        onComponentLeave={handleComponentLeave}
-        onComponentClick={handleComponentClick}
-      />
-
-      <MemoryArray
-        memoryMatrix={memoryMatrix}
-        activeBank={activeBank}
-        activeRow={activeRow}
-        activeCol={activeCol}
-        isHiddenRefreshing={isHiddenRefreshing}
-        currentRefreshRow={currentRefreshRow}
-        showCircuitView={showCircuitView}
-      />
-
-      <SenseAmplifiers
-        isActive={componentState.includesSenseAmps}
-        fill={senseAmpConfig.fill}
-        fillOpacity={senseAmpConfig.fillOpacity}
-        stroke={senseAmpConfig.stroke}
-        isHiddenRefreshing={isHiddenRefreshing}
-        senseAmpState={senseAmpState}
-        bufferText={senseAmpConfig.bufferText}
-        bufferTextClass={senseAmpConfig.bufferTextClass}
-        isCtrlPressed={isCtrlPressed}
-        onComponentHover={handleComponentHover}
-        onComponentLeave={handleComponentLeave}
-        onComponentClick={handleComponentClick}
-      />
-
-      <ColumnDecoder
-        isActive={componentState.isColumnDecoderActive}
-        isCtrlPressed={isCtrlPressed}
-        onComponentHover={handleComponentHover}
-        onComponentLeave={handleComponentLeave}
-        onComponentClick={handleComponentClick}
-      />
-
-      <DataRegisters
-        dataOutputRegister={dataOutputRegister}
-        dataInputRegister={dataInputRegister}
-        isOutputActive={componentState.isDataOutputActive}
-        isInputActive={componentState.isDataInputActive}
-        showValidBadge={showValidBadge}
-        isCtrlPressed={isCtrlPressed}
-        onComponentHover={handleComponentHover}
-        onComponentLeave={handleComponentLeave}
-        onComponentClick={handleComponentClick}
-      />
-    </>
-  );
-};
+  refreshDisplayState,
+}: MemoryBlockContentProps) => (
+  <>
+    <MemoryBlockBackground isActive={isActive} />
+    <MemoryBlockTitle />
+    <RefreshSection refreshDisplayState={refreshDisplayState} isHiddenRefreshing={isHiddenRefreshing} banks={banks} />
+    <MemoryArray
+      memoryMatrix={memoryMatrix}
+      activeBank={activeBank}
+      activeRow={activeRow}
+      activeCol={activeCol}
+      isHiddenRefreshing={isHiddenRefreshing}
+      currentRefreshRow={currentRefreshRow}
+      showCircuitView={showCircuitView}
+      isRefreshing={refreshDisplayState.isRefreshing}
+      currentRefreshBank={refreshDisplayState.currentRefreshBank}
+    />
+    <DecodersAndRegisters
+      componentState={componentState}
+      activeRow={activeRow}
+      isHiddenRefreshing={isHiddenRefreshing}
+      currentRefreshRow={currentRefreshRow}
+      isCtrlPressed={isCtrlPressed}
+      handleComponentHover={handleComponentHover}
+      handleComponentLeave={handleComponentLeave}
+      handleComponentClick={handleComponentClick}
+      senseAmpConfig={senseAmpConfig}
+      senseAmpState={senseAmpState}
+      dataOutputRegister={dataOutputRegister}
+      dataInputRegister={dataInputRegister}
+      showValidBadge={showValidBadge}
+    />
+  </>
+);
 
 export function MemoryBlock({
   x,
@@ -284,6 +363,8 @@ export function MemoryBlock({
     hiddenRefresh,
     refreshRowCounter,
     fsmState,
+    refreshState,
+    refreshConfig,
   } = useSimulationStore();
 
   const memoryState = useMemoryState(currentAddress, banks, fsmState, refreshRowCounter);
@@ -299,6 +380,27 @@ export function MemoryBlock({
   const showValidBadge = useMemo(
     () => hiddenRefresh.priorReadDataValid && memoryState.isHiddenRefreshing,
     [hiddenRefresh.priorReadDataValid, memoryState.isHiddenRefreshing]
+  );
+
+  const refreshDisplayState: RefreshDisplayState = useMemo(
+    () => ({
+      isRefreshing: refreshState.isRefreshing,
+      currentRefreshBank: refreshState.currentRefreshBank,
+      currentRefreshRow: refreshState.currentRefreshRow,
+      isBurstRefresh: refreshConfig.scheduleMethod === "BURST",
+      burstRowsCompleted: refreshState.burstRowsCompleted,
+      burstTotalRows: refreshState.burstTotalRows,
+      displayedBank: memoryState.activeBank,
+    }),
+    [
+      refreshState.isRefreshing,
+      refreshState.currentRefreshBank,
+      refreshState.currentRefreshRow,
+      refreshState.burstRowsCompleted,
+      refreshState.burstTotalRows,
+      refreshConfig.scheduleMethod,
+      memoryState.activeBank,
+    ]
   );
 
   const handleComponentHover = useCallback(
@@ -341,6 +443,7 @@ export function MemoryBlock({
         handleComponentHover={handleComponentHover}
         handleComponentLeave={handleComponentLeave}
         handleComponentClick={handleComponentClick}
+        refreshDisplayState={refreshDisplayState}
       />
     </g>
   );

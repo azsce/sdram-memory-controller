@@ -46,15 +46,17 @@ const MemoryCellComponent = ({
   isHiddenRefreshing,
   currentRefreshRow,
   showCircuitView,
+  isRefreshingThisBank = false,
 }: Readonly<CellRenderProps>) => {
   const isActiveCell = useMemo(
     () => activeRow === rowIdx && activeCol === colIdx,
     [activeRow, activeCol, rowIdx, colIdx]
   );
   const isActiveRowCell = useMemo(() => activeRow === rowIdx, [activeRow, rowIdx]);
+  // Highlight refresh row for both hidden refresh and regular refresh in this bank
   const isRefreshingRowCell = useMemo(
-    () => isHiddenRefreshing && currentRefreshRow === rowIdx,
-    [isHiddenRefreshing, currentRefreshRow, rowIdx]
+    () => (isHiddenRefreshing || isRefreshingThisBank) && currentRefreshRow === rowIdx,
+    [isHiddenRefreshing, isRefreshingThisBank, currentRefreshRow, rowIdx]
   );
 
   const cellState: CellState = useMemo(
@@ -124,7 +126,8 @@ const arePropsEqual = (prevProps: Readonly<CellRenderProps>, nextProps: Readonly
     prevProps.activeCol === nextProps.activeCol &&
     prevProps.isHiddenRefreshing === nextProps.isHiddenRefreshing &&
     prevProps.currentRefreshRow === nextProps.currentRefreshRow &&
-    prevProps.showCircuitView === nextProps.showCircuitView
+    prevProps.showCircuitView === nextProps.showCircuitView &&
+    prevProps.isRefreshingThisBank === nextProps.isRefreshingThisBank
   );
 };
 

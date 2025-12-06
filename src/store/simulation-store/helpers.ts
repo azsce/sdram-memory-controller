@@ -1,4 +1,5 @@
-import type { SimulationState, ReadLifecycleStep, WriteLifecycleStep, CPURegisters } from "@/src/lib/types";
+import type { SimulationState, ReadLifecycleStep, WriteLifecycleStep, CPURegisters, DataBusAnimationState } from "@/src/lib/types";
+import { INITIAL_DATA_BUS_ANIMATION } from "@/src/lib/types";
 
 export interface TransitionToHiddenRefreshOptions {
   priorReadDataValid: boolean;
@@ -16,6 +17,7 @@ export interface TransitionToIdleOptions {
   dataOutputRegister?: number;
   lastReadData?: number;
   cpuRegisters?: CPURegisters;
+  dataBusAnimation?: DataBusAnimationState;
 }
 
 export const transitionToHiddenRefresh = (
@@ -65,6 +67,8 @@ export const transitionToIdle = (
     completedLifecycleSteps: [],
     activeComponents: [],
     activeWires: [],
+    // Stop data bus animation when transitioning to idle (Requirements 25.21)
+    dataBusAnimation: options.dataBusAnimation ?? { ...INITIAL_DATA_BUS_ANIMATION },
     ...(options.dataOutputRegister !== undefined && { dataOutputRegister: options.dataOutputRegister }),
     ...(options.lastReadData !== undefined && { lastReadData: options.lastReadData }),
     ...(options.cpuRegisters !== undefined && { cpuRegisters: options.cpuRegisters }),
@@ -311,9 +315,10 @@ export const transitionFromActiveToReadOrWrite = (
 
 /**
  * Process burst read - updates CPU register with read data.
- * Requirements: 2.7-2.10, 25.4-25.11
+ * Requirements: 2.7-2.10, 25.4-25.11, 25.14, 25.19-25.21
  * - Write received data to appropriate register (R0-R7)
  * - Update dataOutputRegister and lastReadData
+ * - Update data bus animation progress
  */
 export const processBurstRead = (
   set: (partial: Partial<SimulationState>) => void,
@@ -330,8 +335,11 @@ export const processBurstRead = (
     newCpuRegisters[registerIndex] = data;
   }
 
+  // Update data bus animation progress (Requirements 25.14, 25.19-25.21)
+  const newBurstProgress = state.burstCounter + 1;
+
   set({
-    burstCounter: state.burstCounter + 1,
+    burstCounter: newBurstProgress,
     columnAddressCounter: state.columnAddressCounter + 1,
     dataOutputRegister: data,
     lastReadData: data,
@@ -339,6 +347,18 @@ export const processBurstRead = (
     currentWaitTicks: 1,
     currentLifecycleStep: "DATA_LATCH",
     activeComponents: ["DATA_OUTPUT_REG", "SENSE_AMPS"],
+    activeWires: ["DATA_BUS"],
+    // Update data bus animation progress (Requirements 25.14, 25.19-25.21)
+    dataBusAnimation: {
+      ...state.dataBusAnimation,
+      isActive: true,
+      direction: "MEMORY_TO_CPU",
+      isPulsing: true,
+      burstProgress: {
+        current: newBurstProgress,
+        total: state.burstLength,
+      },
+    },
   });
 };
 

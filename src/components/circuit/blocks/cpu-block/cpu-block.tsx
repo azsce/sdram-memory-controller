@@ -1,13 +1,15 @@
 "use client";
 
 import { cn } from "@/src/lib/utils";
-import type { CPUState } from "@/src/lib/types";
+import type { CPUState, CPURegisters } from "@/src/lib/types";
 import { CPU_DIMENSIONS } from "./constants";
 import { formatAddress, formatProgramCounter, formatDataValue } from "./utils";
 import { StateIndicator } from "./state-indicator";
 import { RegisterDisplay } from "./register-display";
 import { ControlUnit } from "./control-unit";
 import { OutputPins } from "./output-pins";
+import { CPURegistersDisplay } from "./cpu-registers";
+import type { RegisterIndex } from "./types";
 
 interface CPUBlockProps {
   readonly x: number;
@@ -16,9 +18,24 @@ interface CPUBlockProps {
   readonly cpuState: CPUState;
   readonly currentAddress: number;
   readonly dataValue: number;
+  readonly cpuRegisters?: CPURegisters;
+  readonly highlightedRegisterIndex?: RegisterIndex | null;
+  readonly isRegisterClearing?: boolean;
+  readonly previousRegisterValues?: CPURegisters | null;
 }
 
-export function CPUBlock({ x, y, isActive, cpuState, currentAddress, dataValue }: CPUBlockProps) {
+export function CPUBlock({
+  x,
+  y,
+  isActive,
+  cpuState,
+  currentAddress,
+  dataValue,
+  cpuRegisters = [0, 0, 0, 0, 0, 0, 0, 0],
+  highlightedRegisterIndex = null,
+  isRegisterClearing = false,
+  previousRegisterValues = null,
+}: CPUBlockProps) {
   return (
     <g transform={`translate(${String(x)}, ${String(y)})`}>
       {/* Main CPU Block */}
@@ -42,12 +59,20 @@ export function CPUBlock({ x, y, isActive, cpuState, currentAddress, dataValue }
 
       <StateIndicator cpuState={cpuState} />
 
-      <RegisterDisplay label="PC" value={formatProgramCounter(currentAddress)} yOffset={75} />
+      {/* CPU Registers (R0-R7) for burst read operations */}
+      <CPURegistersDisplay
+        registers={cpuRegisters}
+        highlightedIndex={highlightedRegisterIndex}
+        isClearing={isRegisterClearing}
+        previousValues={previousRegisterValues}
+      />
+
+      <RegisterDisplay label="PC" value={formatProgramCounter(currentAddress)} yOffset={135} />
 
       <RegisterDisplay
         label="MAR"
         value={formatAddress(currentAddress)}
-        yOffset={125}
+        yOffset={185}
         isActive={isActive}
         activeColor="#3b82f6"
       />
@@ -55,12 +80,12 @@ export function CPUBlock({ x, y, isActive, cpuState, currentAddress, dataValue }
       <RegisterDisplay
         label="MDR"
         value={formatDataValue(dataValue)}
-        yOffset={175}
+        yOffset={235}
         isActive={isActive}
         activeColor="#22c55e"
       />
 
-      <ControlUnit />
+      <ControlUnit yOffset={285} />
 
       <OutputPins />
     </g>

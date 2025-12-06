@@ -1,10 +1,9 @@
 "use client";
 
 import { Button } from "@/src/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/components/ui/select";
-import { Search, Pencil, Shuffle, BookOpen } from "lucide-react";
+import { Search, Pencil, Shuffle } from "lucide-react";
 import type { CPUState } from "@/src/lib/types";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/src/components/ui/tooltip";
+import { BurstReadSection } from "./burst-read-section";
 
 interface OperationsSectionProps {
   readonly cpuState: CPUState;
@@ -23,6 +22,13 @@ interface OperationsSectionProps {
   readonly onBurstLengthChange: (length: number) => void;
 }
 
+/**
+ * OperationsSection component for memory operations.
+ *
+ * Requirements: 16.1, 16.11
+ * - Provides Read, Write, Random, and Burst Read operations
+ * - Integrates BurstReadSection for burst read functionality
+ */
 export function OperationsSection({
   cpuState,
   onRead,
@@ -35,11 +41,9 @@ export function OperationsSection({
   isBurstDisabled,
   onBurstLengthChange,
 }: Readonly<OperationsSectionProps>) {
-  // Generate burst length options based on max (Requirements 16.2-16.8)
-  const burstLengthOptions = Array.from({ length: maxBurstLength }, (_, i) => i + 1);
-
   return (
     <>
+      {/* Basic Operations */}
       <div className="grid grid-cols-2 gap-1">
         <Button onClick={onRead} disabled={cpuState === "BUSY"} size="sm" className="h-7 text-[10px]">
           <Search className="w-3 h-3 mr-1" />
@@ -56,58 +60,30 @@ export function OperationsSection({
           Write
         </Button>
       </div>
-      <div className="grid grid-cols-2 gap-1">
-        <Button onClick={onRandomAccess} variant="outline" size="sm" className="h-5 text-[9px] bg-transparent">
-          <Shuffle className="w-2.5 h-2.5 mr-1" />
-          Random
-        </Button>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <Button
-                  onClick={onBurstRead}
-                  variant="outline"
-                  size="sm"
-                  className="h-5 text-[9px] bg-transparent"
-                  disabled={cpuState === "BUSY" || isBurstDisabled}
-                >
-                  <BookOpen className="w-2.5 h-2.5 mr-1" />
-                  Burst
-                </Button>
-              </span>
-            </TooltipTrigger>
-            {isBurstDisabled && (
-              <TooltipContent>
-                <p>Burst disabled at column 15 (row boundary)</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
-      </div>
-      {/* Burst Length Selector (Requirements 16.1-16.10) */}
-      <div className="flex items-center gap-1">
-        <span className="text-[9px] text-muted-foreground">Burst:</span>
-        <Select
-          value={String(burstLength)}
-          onValueChange={v => {
-            onBurstLengthChange(Number(v));
-          }}
-          disabled={isBurstDisabled || cpuState === "BUSY"}
-        >
-          <SelectTrigger className="h-5 w-14 text-[9px]">
-            <SelectValue placeholder={isBurstDisabled ? "N/A" : String(burstLength)} />
-          </SelectTrigger>
-          <SelectContent>
-            {burstLengthOptions.map(len => (
-              <SelectItem key={len} value={String(len)} className="text-[9px]">
-                {len}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <span className="text-[9px] text-muted-foreground">/ {isBurstDisabled ? "N/A" : maxBurstLength}</span>
-      </div>
+
+      {/* Random Access */}
+      <Button
+        onClick={onRandomAccess}
+        variant="outline"
+        size="sm"
+        className="w-full h-5 text-[9px] bg-transparent"
+        disabled={cpuState === "BUSY"}
+      >
+        <Shuffle className="w-2.5 h-2.5 mr-1" />
+        Random Access
+      </Button>
+
+      {/* Burst Read Section (Requirements 16.1-16.10) */}
+      <BurstReadSection
+        cpuState={cpuState}
+        burstLength={burstLength}
+        maxBurstLength={maxBurstLength}
+        isBurstDisabled={isBurstDisabled}
+        onBurstLengthChange={onBurstLengthChange}
+        onBurstRead={onBurstRead}
+      />
+
+      {/* Cancel Button */}
       {cpuState === "BUSY" && (
         <Button onClick={onCancel} variant="destructive" size="sm" className="w-full h-5 text-[9px]">
           Cancel

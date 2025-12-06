@@ -1,4 +1,4 @@
-import type { FSMState, ControlSignals } from "@/src/lib/types";
+import type { FSMState, ControlSignals, RefreshState, RefreshConfig } from "@/src/lib/types";
 
 export interface ControllerBlockProps {
   readonly x: number;
@@ -8,6 +8,10 @@ export interface ControllerBlockProps {
   readonly controlSignals: ControlSignals;
   readonly activeComponents: string[];
   readonly showCircuitView: boolean;
+  readonly refreshState: RefreshState;
+  readonly refreshConfig: RefreshConfig;
+  readonly isBlockingCPU: boolean;
+  readonly currentTick: number;
 }
 
 export interface SectionProps {

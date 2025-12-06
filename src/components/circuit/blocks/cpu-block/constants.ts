@@ -1,6 +1,6 @@
 export const CPU_DIMENSIONS = {
   WIDTH: 180,
-  HEIGHT: 280,
+  HEIGHT: 340,
   BORDER_RADIUS: 8,
 } as const;
 
